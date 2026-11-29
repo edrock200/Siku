@@ -3,6 +3,16 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.23.0
+
+From Silo's Android TV app (November 29, 2026).
+
+**Better**
+- **Up goes back to the button you left:** on a movie or show page, pressing Up from the seasons, episodes or anything below brings you back to the button you were on before, such as Start Over, Edition, Audio or Subtitles, instead of always to Play. Coming back to the page does the same. If that button is no longer there, you land on Play.
+- On a show page this holds while you move between seasons and the next episode's details load. A different title starts on Play again.
+
+**Needs testing on a real Roku:** where focus lands on a show page while the next episode's details are still loading.
+
 ## v0.22.0
 
 From Silo's Roku app (November 28, 2026).

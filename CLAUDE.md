@@ -599,6 +599,14 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   auto-skipped kind= range=`, `skip pill pressed kind= watch=yes; back to <s> s`, `skip pill gone kind= watch=yes
   reason=back|seek`. Simulator: DEBUG deep link `debugSkipPill=1` (8 s after the plan, playback "plays" inside the file's first
   skip range; mock `--switch every_marker=1` puts a recap at 0-30 s), `debugStallSeconds=off`.
+- Hero focus return (Silo Android cb588a39f / #1099, matching tvOS; `HeroFocus.brs` pure, host tests `tests/test_hero_focus.py`;
+  DetailScreen `focusHeroAction` / `syncActionFocus`): Play, Start Over, Trailer and the selectors (Edition, Version, Audio,
+  Subtitles) share the actions zone. Left/Right there remember the focused control by node id for the page's content id;
+  entering the zone (Up from chips, episodes or any row below), a detail read and every return to the page focus it, else
+  Play (no Play: the first control). Resolved on each read, never rewritten: Edition hidden while next-up details reload lands
+  on Version for that read only, and Edition / Start Over come back once shown. A row rebuild (`layoutActions`) follows the
+  focused node and hands focus on if it hid. Another title starts on Play. Console: `[siku-detail] hero focus return
+  target=<id> (remembered=<id>|play)` on entering the zone and on each detail read.
 - When a user report says "video but no sound", "direct play refused" or "fails at once", read
   the `[siku-playback]` line before touching code; the skill's error table maps each to a cause.
 

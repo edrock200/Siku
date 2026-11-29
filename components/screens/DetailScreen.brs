@@ -110,6 +110,7 @@ sub init()
     m.zoneIndex = 0
     m.actionButtons = []
     m.actionIndex = 0
+    m.heroFocus = invalid   ' HeroFocus.brs: the hero control last focused, by node id, for one title
     m.chips = []
     m.chipIndex = 0
     m.heroBottom = 690
@@ -370,8 +371,7 @@ sub onItem(event as object)
     layoutBody()
     buildZones()
     m.zoneIndex = 0
-    m.actionIndex = 0
-    focusZone(0)
+    focusZone(0, true)
     Launch_ready("detail")
     ensureSettings()
     ThemeMusic_show(m.item)
@@ -684,6 +684,43 @@ sub layoutActions()
             m.actionButtons.Push(b)
         end if
     end for
+    syncActionFocus()
+end sub
+
+' The row was rebuilt (a control showed or hid): the index follows the focused control, and a
+' focused control that hid hands focus to the resolved target (the memory itself stays).
+sub syncActionFocus()
+    if m.item = invalid or m.zones = invalid or m.zones.Count() = 0 then return
+    if zoneName() <> "actions" then return
+    for i = 0 to m.actionButtons.Count() - 1
+        if m.actionButtons[i].hasFocus() then
+            m.actionIndex = i
+            return
+        end if
+    end for
+    for each b in [m.playBtn, m.startOverBtn, m.trailerBtn, m.editionBtn, m.versionBtn, m.audioBtn, m.subtitlesBtn, m.watchlistBtn, m.favBtn, m.moreBtn]
+        if b.hasFocus() then
+            focusHeroAction(false)
+            return
+        end if
+    end for
+end sub
+
+' Focuses the hero control the viewer last focused on this title, else Play (Silo Android #1099).
+sub focusHeroAction(logIt as boolean)
+    if m.actionButtons.Count() = 0 then return
+    shown = []
+    for each b in m.actionButtons
+        shown.Push(b.id)
+    end for
+    remembered = HeroFocus_for(m.heroFocus, m.item.content_id)
+    res = HeroFocus_resolve(remembered, shown)
+    m.actionIndex = 0
+    for i = 0 to m.actionButtons.Count() - 1
+        if m.actionButtons[i].id = res.target then m.actionIndex = i
+    end for
+    m.actionButtons[m.actionIndex].setFocus(true)
+    if logIt then Diag_log("[siku-detail] hero focus return " + HeroFocus_logText(remembered, res))
 end sub
 
 ' Resume position of an item or episode from its user_data (seconds), 0 if none.
@@ -1343,7 +1380,7 @@ function zoneIndexOf(name as string) as integer
     return -1
 end function
 
-sub focusZone(i as integer)
+sub focusZone(i as integer, loaded = false as boolean)
     if m.zones.Count() = 0 then return
     if i < 0 then i = 0
     if i >= m.zones.Count() then i = m.zones.Count() - 1
@@ -1351,10 +1388,10 @@ sub focusZone(i as integer)
     m.zoneIndex = i
     z = m.zones[i]
     if z.name = "actions" then
-        if changed then m.actionIndex = 0
         if m.actionButtons.Count() = 0 then layoutActions()
-        if m.actionIndex >= m.actionButtons.Count() then m.actionIndex = 0
-        if m.actionButtons.Count() > 0 then m.actionButtons[m.actionIndex].setFocus(true)
+        ' Up from the body, a detail read and every return to the page land on the control last
+        ' focused here (by identity: the row rebuilds), else Play.
+        focusHeroAction(changed or loaded)
         scrollTo(0)
     else
         if z.name = "chips" then
@@ -2869,6 +2906,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             if ni >= 0 and ni < m.actionButtons.Count() then
                 m.actionIndex = ni
                 m.actionButtons[ni].setFocus(true)
+                m.heroFocus = HeroFocus_remember(m.item.content_id, m.actionButtons[ni].id)
             end if
             return true
         else if z = "chips" then
