@@ -143,6 +143,9 @@ clears one); GET /mock/switch lists them.
   hide_episode_images=1          catalog.hide_unwatched_episode_images defaults to true (spoiler protection)
   watched_fail=<code>|bare       POST/DELETE /api/v2/watched/{id} answers that status (default 409) with a
                                  problem detail, or (bare) a 500 with no body; Siku rolls the card back
+  episode_posters=1              Home gets a "Recently Added Episodes" poster row of episodes (Silo Android #1055:
+                                 series name over "S01E02 • title"; one title repeats its series name, one is
+                                 very long, one has no series_title); log EPISODE POSTERS row=
   cw_advance=1                   Continue Watching has moved Orbital on: its S1E3 card becomes S1E4 (next_up) and
                                  leads the row (Silo Android #803: a focused card keeps focus on that show)
   home_events=on|off|404|fail|reject|nosub
@@ -1030,11 +1033,25 @@ def home_sections(lazy=True):
         # All 24 movies: more than a row's 20 cards, so the cap and "Explore all" can be seen.
         {"id": "recent_movies", "section_type": "recently_added", "title": "Recently Added in Movies", "featured": False, "total_count": len(ms), "items": ms},
         {"id": "recent_series", "section_type": "recently_added", "title": "Recently Added in Shows", "featured": False, "total_count": len(ss), "items": ss},
+    ] + episode_poster_rows() + [
         # lazy_rows: sent without its cards, read on its own (GET /api/v2/home/sections/{id}/items).
         {"id": "hidden_gems", "section_type": "hidden_gems", "title": "Hidden Gems", "featured": False, "total_count": 10,
          "items": [] if lazy and STATE["switches"].get("lazy_rows") else ms[12:22]},
         {"id": "trending", "section_type": "trending_on_server", "title": "Trending on Server", "featured": False, "total_count": 8, "items": ms[6:14]},
     ]}
+
+
+def episode_poster_rows():
+    """episode_posters=1: a poster row of recently added episodes (Silo Android #1055)."""
+    if not STATE["switches"].get("episode_posters"):
+        return []
+    eps = [episode(0, 1, 5), episode(1, 2, 2), episode(2, 1, 1), episode(0, 1, 6)]
+    eps[1]["title"] = eps[1]["series_title"]          # a scanner's unknown title: the caption keeps only the code
+    eps[2]["title"] = "A Very Long Episode Title That Cannot Possibly Fit On One Caption Line"
+    eps[3] = dict(eps[3]); eps[3].pop("series_title", None)   # no series title: the card keeps its own title
+    print("EPISODE POSTERS row=recent_episodes cards=%d" % len(eps), flush=True)
+    return [{"id": "recent_episodes", "section_type": "recently_added", "title": "Recently Added Episodes", "featured": False,
+             "total_count": len(eps), "items": eps}]
 
 
 def item_limit_mode():

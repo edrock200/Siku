@@ -607,6 +607,13 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   on Version for that read only, and Edition / Start Over come back once shown. A row rebuild (`layoutActions`) follows the
   focused node and hands focus on if it hid. Another title starts on Play. Console: `[siku-detail] hero focus return
   target=<id> (remembered=<id>|play)` on entering the zone and on each detail read.
+- Episode poster cards (Silo Android be26d2e2e / #1055; `Content_episodeCardLabel` / `Content_episodeCaption` in `Content.brs`,
+  host tests `tests/test_episode_card.py`): an episode card, poster or wide, with a `series_title` leads with the series and puts
+  "<code or air date> • <episode title>" on its one-line caption (MediaCardItem `maxLines=1`, truncated with an ellipsis), which is
+  also the card's spoken description; an episode title that is blank or repeats the series name is dropped (the caption keeps the
+  code); no `series_title` keeps the old card (title over code). Android's FSI/PDI marks are left out: the subset Inter fonts have
+  no U+2068 / U+2069. No console line. Mock: `--switch episode_posters=1` (a "Recently Added Episodes" Home row: a normal card, one
+  whose title repeats its series, a very long title, one without `series_title`; log `EPISODE POSTERS row=`).
 - When a user report says "video but no sound", "direct play refused" or "fails at once", read
   the `[siku-playback]` line before touching code; the skill's error table maps each to a cause.
 

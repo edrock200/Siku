@@ -3,6 +3,18 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.24.0
+
+From Silo's Android TV app (December 1, 2026).
+
+**Better**
+- **Episode posters name their show:** in rows like Recently Added, an episode's poster card now shows the show's name, with the episode number and title on one line underneath (for example "S01E02 • Pilot"), like the Continue Watching cards. Long episode titles are cut short instead of spilling onto a second line, and the screen reader reads the episode line too.
+
+**Fixed**
+- **Skip buttons and seeking while paused:** a skip button that had run out of time no longer stays aimed at the old part of the video when you jump straight to another part while paused (Silo's Android TV app fixed the same thing).
+
+**Needs testing on a real Roku:** how the shortened episode line looks on cards of every size.
+
 ## v0.23.0
 
 From Silo's Android TV app (November 29, 2026).

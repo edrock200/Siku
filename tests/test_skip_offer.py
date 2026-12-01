@@ -141,6 +141,18 @@ class SkipOffer(unittest.TestCase):
               [play(0), pos(31, 0), ev("tick", 10000), ev("seek", 11000, seconds=2810), pos(2810, 11500),
                ev("press", 12000), pos(2990, 12500), ev("seek", 13000, seconds=40), pos(40, 13500)]],
              lambda r: r["views"][7]["kind"] == "intro" and r["views"][7]["timed"] and r["views"][7]["progress"] == 0),
+            ("paused, a seek from a returned pill's range into another drops it (Silo Android bf1c795d7)", run,
+             [RECAP_CREDITS, ASK,
+              [play(0), pos(5, 0), ev("tick", 10000), ev("sync", 11000, controls=True),
+               ev("player", 12000, controls=True, state="paused"), ev("seek", 13000, controls=True, seconds=2810),
+               pos(2810, 13500, controls=True)]],
+             lambda r: r["views"][3]["kind"] == "recap" and r["views"][3]["timed"] is False
+             and r["views"][5] is None and view(r) is None and r["expired"] == {}),
+            ("then playing again offers the new range with a full timer", run,
+             [RECAP_CREDITS, ASK,
+              [play(0), pos(5, 0), ev("tick", 10000), ev("player", 12000, state="paused"),
+               ev("seek", 13000, seconds=2810), play(14000), pos(2811, 15000)]],
+             lambda r: view(r)["kind"] == "credits" and view(r)["timed"]),
             ("always skips the intro, resolves it and offers Watch Intro", run,
              [INTRO, ALWAYS, [play(0), pos(31, 0)]],
              lambda r: r["out"] == [{"type": "seek", "seconds": 90, "auto": True}] and view(r)["watch"]

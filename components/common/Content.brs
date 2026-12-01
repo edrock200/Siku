@@ -16,6 +16,27 @@ function Content_cardNode(card as object, style = "poster" as string) as object
     return node
 end function
 
+' What an episode's card prints (Silo Android #1055, SectionModels.episodeCardLabel): its series as the
+' card title and the episode's own title for the caption, "" when that is blank or only repeats the
+' series name (some scanners fill unknown titles that way). invalid unless it is an episode with a
+' series title.
+function Content_episodeCardLabel(card as dynamic) as dynamic
+    if card = invalid or Type(card) <> "roAssociativeArray" then return invalid
+    if LCase(Str_orEmpty(card.type)) <> "episode" then return invalid
+    series = Str_orEmpty(card.series_title).Trim()
+    if series = "" then return invalid
+    ep = Str_orEmpty(card.title).Trim()
+    if LCase(ep) = LCase(series) then ep = ""
+    return { seriesTitle: series, episodeTitle: ep }
+end function
+
+' "S01E02 • Pilot" (Android TV's tvEpisodeTitleLine separator), or whichever part exists. Android
+' isolates a right-to-left title in FSI/PDI marks; Siku's subset fonts have no glyph for U+2068 /
+' U+2069 (a Roku would draw boxes) and Siku draws no right-to-left scripts, so the title stays bare.
+function Content_episodeCaption(code as dynamic, episodeTitle as dynamic) as string
+    return Str_joinDots([code, episodeTitle], " • ")
+end function
+
 sub Content_ensureFields(node as object)
     node.addFields({
         contentId: ""
@@ -52,9 +73,13 @@ sub Content_fillCard(node as object, card as object, style as string)
     if t = "episode" then
         ' The code, or a sports game's air date (EpisodeLabel.brs, Silo Android #1035).
         se = EpLabel_of(card, "tag")
-        if style = "landscape" and not Str_isEmpty(card.series_title) then
-            subtitle = Str_joinDots([se, title], " • ")
-            title = card.series_title
+        ' Wide and poster cards alike lead with the series and put "S01E02 • Pilot" on the one-line
+        ' caption (Silo Android #1055, as the web, Apple and Continue Watching cards do); an episode
+        ' without a series title keeps its own title over the code.
+        label = Content_episodeCardLabel(card)
+        if label <> invalid and (style = "landscape" or style = "poster") then
+            subtitle = Content_episodeCaption(se, label.episodeTitle)
+            title = label.seriesTitle
         else
             subtitle = se
         end if
