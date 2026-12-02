@@ -3,6 +3,14 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.25.0
+
+December 2, 2026.
+
+**Fixed**
+- **"That PIN didn't work" only when the PIN was wrong:** if the server refused a profile PIN check for another reason, for example the profile was removed or your account needs a new password, the PIN pad now says what the server reported instead of blaming the PIN.
+- **Finished AI subtitles switch on more reliably:** when an AI-made or downloaded subtitle finishes, Siku now finds it by the id the server gives it, so it switches to the new subtitle even when the server lists it differently.
+
 ## v0.24.0
 
 From Silo's Android TV app (December 1, 2026).

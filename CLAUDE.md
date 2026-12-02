@@ -614,6 +614,18 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   code); no `series_title` keeps the old card (title over code). Android's FSI/PDI marks are left out: the subset Inter fonts have
   no U+2068 / U+2069. No console line. Mock: `--switch episode_posters=1` (a "Recently Added Episodes" Home row: a normal card, one
   whose title repeats its series, a very long title, one without `series_title`; log `EPISODE POSTERS row=`).
+- PIN check wording (Silo's v2 contract, fixtures `verify_profile_pin_ok` / `_wrong`; `ProfilePin.brs`, host tests
+  `tests/test_profile_pin.py`; ProfileScreen, EditProfileScreen and NewProfileScreen `onPinVerified`): only a 200 without a
+  `profile_token` (`valid: false`) says "That PIN didn't work"; a 404 (profile gone), 422, 403 (`password_change_required` keeps
+  Http.brs's temporary-password wording) or a 401 left after ApiTask's one refresh and retry shows `Api_errorText` (the server's
+  problem, translated when the catalog has it); 429 and no answer keep their own lines. Console: `[siku-profiles] pin check
+  refused outcome=wrong|problem|rate_limited|network status=N [code=<problem>]`. Mock: `--switch pin_check=404|422|403|401`
+  (log `PIN CHECK profile= mode=`).
+- Stored subtitle ids (silo-server openapi `SubtitleInventoryItem.stored_subtitle_id`, int64, present for downloaded, uploaded and
+  AI-made tracks even without a URL or sync key): `Subs_storedIdOf` reads it first, then an older server's `stored-<id>` sync key,
+  then the `downloaded_subtitle_id` URL pin; adopting a finished AI track matches on it. Host tests
+  `tests/test_subtitle_stored_id.py`. Mock: `--switch stored_subtitle_id=on|only|off` (default on; only drops the other two hints;
+  off is an older server; log `SUBTITLE STORED id= stored_subtitle_id=`).
 - When a user report says "video but no sound", "direct play refused" or "fails at once", read
   the `[siku-playback]` line before touching code; the skill's error table maps each to a cause.
 

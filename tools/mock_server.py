@@ -143,6 +143,11 @@ clears one); GET /mock/switch lists them.
   hide_episode_images=1          catalog.hide_unwatched_episode_images defaults to true (spoiler protection)
   watched_fail=<code>|bare       POST/DELETE /api/v2/watched/{id} answers that status (default 409) with a
                                  problem detail, or (bare) a 500 with no body; Siku rolls the card back
+  pin_check=404|422|403|401      POST /api/v2/profiles/{id}/verify-pin answers that problem whatever the PIN
+                                 (403 is password_change_required); log PIN CHECK profile= mode=
+  stored_subtitle_id=on|only|off  stored subtitles in a plan's inventory carry stored_subtitle_id (default on); only: without
+                                 the stored- sync key and the downloaded_subtitle_id URL pin; off: an older server without it
+                                 (log SUBTITLE STORED id= stored_subtitle_id=)
   episode_posters=1              Home gets a "Recently Added Episodes" poster row of episodes (Silo Android #1055:
                                  series name over "S01E02 • title"; one title repeats its series name, one is
                                  very long, one has no series_title); log EPISODE POSTERS row=
@@ -2357,6 +2362,15 @@ def playback_decision(sid, position, fid, body=None):
                           "hearing_impaired": rec["hearing_impaired"], "delivery": "sidecar",
                           "url": "/api/v2/stream/%s/subtitles/%d.vtt?file_id=%s&downloaded_subtitle_id=%s" % (sid, idx, fid, rec["id"]),
                           "sync_key": "stored-" + rec["id"]})
+        # stored_subtitle_id (int64, silo-server openapi SubtitleInventoryItem): sent by default; "only" leaves
+        # out the other two hints (no stored- sync key, no downloaded_subtitle_id pin), "off" is an older server.
+        sid_mode = str(STATE["switches"].get("stored_subtitle_id") or "on")
+        if sid_mode != "off":
+            inventory[-1]["stored_subtitle_id"] = int(rec["id"]) if rec["id"].isdigit() else rec["id"]
+        if sid_mode == "only":
+            inventory[-1]["url"] = "/api/v2/stream/%s/subtitles/%d.vtt?file_id=%s" % (sid, idx, fid)
+            inventory[-1]["sync_key"] = "track-%d" % idx
+        print("SUBTITLE STORED id=%s stored_subtitle_id=%s" % (rec["id"], sid_mode), flush=True)
     plan_extra = {}
     if OPTS["active_quality"] and active is not None:
         plan_extra["active_quality"] = active
@@ -3373,6 +3387,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, body)
         m = re.match(r"^/api/v2/profiles/([^/]+)/verify-pin$", p)
         if m:
+            # pin_check=404|422|403|401: the check answers that problem whatever the PIN (a profile removed meanwhile, a
+            # malformed PIN, a temporary password, a session ended), none of which is a wrong PIN.
+            pc = str(STATE["switches"].get("pin_check") or "")
+            print("PIN CHECK profile=%s mode=%s" % (m.group(1), pc or "normal"), flush=True)
+            if pc == "404":
+                return self.problem(404, "not_found", "Profile not found")
+            if pc == "422":
+                return self.problem(422, "validation_failed", "Validation failed")
+            if pc == "403":
+                return self.problem(403, "password_change_required", "Password change required")
+            if pc == "401":
+                return self.problem(401, "authentication_required", "Authentication required")
             if b.get("pin") == profile_pin(self.user()["id"], m.group(1)):
                 return self.send(200, {"valid": True, "profile_token": manager_token(), "expires_at": None})
             return self.send(200, {"valid": False})

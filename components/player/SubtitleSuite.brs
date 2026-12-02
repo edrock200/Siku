@@ -475,9 +475,14 @@ function Subs_formatSeconds(v as float) as string
     return out
 end function
 
-' The stored-subtitle id an inventory item names: its "stored-<id>" sync key, or the
-' downloaded_subtitle_id pin in its URL.
+' The stored-subtitle id an inventory item names: its stored_subtitle_id (silo-server openapi
+' SubtitleInventoryItem: int64, the id subtitle_ready names, present for downloaded, uploaded and
+' AI-made tracks even without a URL or sync key, stable when the inventory is reordered), else, from
+' an older server, its "stored-<id>" sync key or the downloaded_subtitle_id pin in its URL.
 function Subs_storedIdOf(t as object) as string
+    if t = invalid or Type(t) <> "roAssociativeArray" then return ""
+    sid = Str_orEmpty(t.stored_subtitle_id)
+    if sid <> "" and sid <> "0" then return sid
     key = Str_orEmpty(t.sync_key)
     if Left(key, 7) = "stored-" then return Mid(key, 8)
     u = Str_orEmpty(t.url)

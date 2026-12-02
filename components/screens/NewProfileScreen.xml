@@ -18,6 +18,7 @@
 -->
 <component name="NewProfileScreen" extends="BaseScreen">
   <script type="text/brightscript" uri="pkg:/components/screens/NewProfileScreen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/ProfilePin.brs" />
   <children>
     <AuthMarqueeChrome id="chrome" backdropUri="pkg:/images/marquee_profiles.jpg" showLogo="false" />
     <Group id="form" visible="false">

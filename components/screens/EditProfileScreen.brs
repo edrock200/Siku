@@ -471,15 +471,9 @@ sub onPinVerified(event as object)
         if pending = "delete" then sendDelete() else sendSave()
         return
     end if
-    if resp.status = 0 then
-        dlg.error = Tx("Network error. Please try again.")
-    else if resp.status = 429 then
-        dlg.error = Tx("Too many attempts. Wait a moment, then try again.")
-    else if resp.ok or (resp.status >= 400 and resp.status < 500) then
-        dlg.error = Tx("That PIN didn't work. Try again.")
-    else
-        dlg.error = Api_errorText(resp)
-    end if
+    ' Only a 200 without a token is a wrong PIN; a 404, 422, 403 or 401 shows the server's problem (ProfilePin.brs).
+    dlg.error = ProfilePin_errorText(resp)
+    Diag_log("[siku-profiles] pin check refused " + ProfilePin_logText(resp))
 end sub
 
 ' ---------- Focus and keys ----------
