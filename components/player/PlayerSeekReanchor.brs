@@ -67,13 +67,35 @@ end function
 ' What a mount's first "playing" does about where Roku opened it (source seconds): "" when it is
 ' within 3 s of the start; "seek_forward" for a lead-in load opened short of it; "reanchor" for a
 ' copy remux's other load opened past it, when a reanchor can be sent and the start is at least
-' the lead in (a PlayStart under 10 s is not honoured either way); else "seek" (a local seek there).
-function SeekReanchor_startAction(position as float, start as float, leadIn as boolean, copyRemux as boolean, canReanchor as boolean) as string
+' the lead in; else "seek" (a local seek there). Under the lead a copy remux opened late is "late":
+' Roku treats the growing playlist as live, joins up to about 10 s in and never seeks below where it
+' joined, so a seek back never lands and a reanchor would join late again (silo-roku 4561dc1, AG-662,
+' device-tested on an Ultra). The one exception: a stream that starts past 0 (origin, an early
+' resume) which Roku opened more than 13 s in reanchors once, to a stream from 0 that lands about
+' 10 s in.
+function SeekReanchor_startAction(position as float, start as float, leadIn as boolean, copyRemux as boolean, canReanchor as boolean, origin = 0.0 as float) as string
     slip = position - start
     if Abs(slip) <= 3 then return ""
     if slip < 0 and leadIn then return "seek_forward"
-    if slip > 0 and copyRemux and not leadIn and canReanchor and start >= SeekReanchor_leadSeconds() then return "reanchor"
+    if slip > 0 and copyRemux and start < SeekReanchor_leadSeconds() then
+        if not leadIn and canReanchor and origin > 0 and position > SeekReanchor_lateJoinSeconds() then return "reanchor"
+        return "late"
+    end if
+    if slip > 0 and copyRemux and not leadIn and canReanchor then return "reanchor"
     return "seek"
+end function
+
+' How far in Roku may open a growing copy remux started under the lead before an early resume's
+' stream (one that starts past 0) is reanchored to a stream from 0 (silo-roku 4561dc1).
+function SeekReanchor_lateJoinSeconds() as float
+    return 13.0
+end function
+
+' Whether a copy remux reanchor to this target waits for the playlist to grow (reanchorHoldTimer):
+' only from the lead on. Under it the server streams from 0 and Roku ignores a PlayStart below where
+' it joins, so the hold would only lengthen the playlist at its first read (silo-roku 4561dc1).
+function SeekReanchor_holds(target as float) as boolean
+    return target >= SeekReanchor_leadSeconds()
 end function
 
 ' A start check's seek landed when the position is within 3 s of the start: moving at all is not
@@ -165,7 +187,8 @@ function SeekReanchor_send(target as float, reason as string) as boolean
     ' The attempt's tried routes and count go along, as on every replan.
     Recovery_decorateReplan(body, "seek_reanchor")
     ' A copy remux asks for its stream before the target; its load starts at the target (lead-in).
-    m.reanchorLeadIn = SeekReanchor_isCopyRemux(m.plan)
+    ' A reanchor to 0 asks for the stream from 0 and gets no lead-in.
+    m.reanchorLeadIn = SeekReanchor_isCopyRemux(m.plan) and target > 0
     lead = "-"
     if m.reanchorLeadIn then
         body.position_seconds = SeekReanchor_leadPosition(target)
@@ -238,7 +261,7 @@ sub SeekReanchor_take(resp as object)
     if tl <> invalid and Type(tl) = "roAssociativeArray" then origin = Num_or(tl.timeline_offset_seconds, 0)
     Diag_log("[siku-playback] seek reanchored target=" + PlaybackCaps_str(Int(target)) + " origin=" + PlaybackCaps_str(Int(origin)) + " same_route=" + PlaybackCaps_str(sameRoute) + " lead_in=" + PlaybackCaps_str(m.reanchorLeadIn))
     m.video.control = "stop"
-    if m.reanchorLeadIn and m.reanchorHoldTimer <> invalid then
+    if m.reanchorLeadIn and SeekReanchor_holds(target) and m.reanchorHoldTimer <> invalid then
         ' The playlist must grow past the target before Roku first reads it (silo-roku: 12 of 12
         ' held 1.5 s opened at the target's segment; without the hold 5 of 12 opened up to 10 s
         ' short). The node stays stopped meanwhile and the reanchor counts as busy (a newer seek
@@ -251,7 +274,7 @@ sub SeekReanchor_take(resp as object)
         m.reanchorHoldTimer.control = "start"
         return
     end if
-    SeekReanchor_mount(plan, target, false)
+    SeekReanchor_mount(plan, target, m.reanchorLeadIn)
 end sub
 
 ' The hold is over: the lead-in plan is handed to the Video node, unless the player closed or
@@ -301,13 +324,14 @@ sub SeekReanchor_checkStart(pausing as boolean)
     m.startLeadIn = false
     isCopy = SeekReanchor_isCopyRemux(m.plan)
     canReanchor = m.plan <> invalid and PlaybackCaps_truthy(m.plan.siku_seek_reanchor) and not m.reanchorBusy
-    action = SeekReanchor_startAction(position, start, leadIn, isCopy, canReanchor)
+    action = SeekReanchor_startAction(position, start, leadIn, isCopy, canReanchor, m.timelineOffset)
     if isCopy or action <> "" then
         shown = action
         if shown = "" then shown = "landed"
         Diag_log("[siku-playback] start check start=" + SeekReanchor_fmt(start) + " position=" + SeekReanchor_fmt(position) + " lead_in=" + PlaybackCaps_str(leadIn) + " action=" + shown)
     end if
-    if action = "" then
+    if action = "" or action = "late" then
+        ' "late": a growing copy remux joined past a start under the lead; it plays on from there.
         m.resumeAfterStart = invalid
         return
     end if

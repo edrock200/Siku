@@ -50,10 +50,24 @@ class SeekReanchor(unittest.TestCase):
             ("a copy remux opened late reanchors", c, [1806.0, 1800.0, False, True, True], "reanchor"),
             ("not when a reanchor cannot be sent", c, [1806.0, 1800.0, False, True, False], "seek"),
             ("not twice: a late lead-in seeks back", c, [1806.0, 1800.0, True, True, True], "seek"),
-            ("not under the lead, where PlayStart is ignored anyway", c, [7.0, 0.5, False, True, True], "seek"),
+            ("under the lead a late copy remux plays on", c, [10.0, 0.5, False, True, True], "late"),
+            ("a late lead-in under the lead plays on", c, [14.0, 4.5, True, True, True], "late"),
+            ("from 0, joined 10 s in: no reanchor", c, [10.0, 0.0, False, True, True, 0.0], "late"),
+            ("an early resume joined past 13 s reanchors once", c, [14.0, 6.0, False, True, True, 4.0], "reanchor"),
+            ("an early resume joined under 13 s plays on", c, [12.5, 6.0, False, True, True, 4.0], "late"),
+            ("an early resume that cannot reanchor plays on", c, [14.0, 6.0, False, True, False, 4.0], "late"),
+            ("a transcode under the lead still seeks back", c, [7.0, 0.5, False, False, True], "seek"),
             ("a lead-in opened at the stream's origin seeks forward", c, [1790.0, 1800.0, True, True, True], "seek_forward"),
             ("another load opened short seeks there", c, [1790.0, 1800.0, False, True, True], "seek"),
             ("a transcode opened late seeks back", c, [1806.0, 1800.0, False, False, True], "seek"),
+        ])
+
+    def test_holds(self):
+        check_cases(self, FILES, [
+            ("a far target holds", "SeekReanchor_holds", [1800.0], True),
+            ("the lead holds", "SeekReanchor_holds", [10.0], True),
+            ("under the lead no hold", "SeekReanchor_holds", [4.5], False),
+            ("zero no hold", "SeekReanchor_holds", [0.0], False),
         ])
 
     def test_landed_and_format(self):
