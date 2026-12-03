@@ -91,6 +91,12 @@ sub init()
     m.scrollInterp = m.top.findNode("scrollInterp")
 
     m.item = invalid
+    ' The library this page was opened in (LibraryScope.brs): its item, seasons and episodes reads
+    ' send it, and the Edition / Version menus offer only that library's files.
+    m.scope = { libraryId: "", origin: "" }   ' read from the params at the first load
+    m.scopeLogged = false
+    m.wideDetail = invalid    ' the title read without library_id, when the scoped read lists no file to start
+    m.wideAsked = ""          ' the content id that read was sent for
     m.seed = invalid          ' the card this page was opened from, drawn until the detail lands (Nav_detailSeed)
     m.seedUsed = false        ' a seed is drawn once: a Retry after a failed read shows the spinner
     m.itemType = ""
@@ -282,7 +288,52 @@ sub load()
     ensureSettings()
     m.spoilerSig = spoilerSignature()
     m.loadedRev = DataRev_current()
-    Api_get(itemPath(), Artwork_query({ image_size: "large" }, "detail"), "onItem")
+    if not m.scopeLogged then
+        m.scopeLogged = true
+        m.scope = LibScope_detail(m.top.params)
+        Diag_log(LibScope_logLine(m.scope, m.top.params.itemType))
+    end if
+    Api_get(itemPath(), itemQuery(), "onItem")
+end sub
+
+' The page's item read: in the page's library when it was opened in one (LibraryScope.brs).
+function itemQuery() as object
+    return LibScope_query(Artwork_query({ image_size: "large" }, "detail"), m.scope.libraryId)
+end function
+
+' The page's own params for another page of the same title (its episode, season or series), which
+' opens in the same library.
+function sameTitleParams(p as object) as object
+    if m.scope.libraryId <> "" then
+        p.libraryId = m.scope.libraryId
+        p.scopeFrom = m.scope.origin
+    end if
+    return p
+end function
+
+' A scoped read that lists no file Play could start (an episode with no file in this library, a
+' read made while a file changed) shows every file: the title is read once more without library_id
+' (LibScope_withWideVersions), as Silo's apps then offer every file.
+sub loadWideDetail()
+    if m.scope.libraryId = "" or m.item = invalid then return
+    if m.itemType = "series" or m.itemType = "season" then return
+    cid = Str_orEmpty(m.item.content_id)
+    if cid = "" or LibScope_hasChoosable(m.item) then return
+    if m.wideAsked = cid then return
+    m.wideAsked = cid
+    Diag_log("[siku-detail] scope library=" + m.scope.libraryId + " lists no file to start; reading every file")
+    Api_get(itemPath(), { image_size: "small" }, "onWideDetail", { target: cid })
+end sub
+
+sub onWideDetail(event as object)
+    resp = Api_result(event)
+    if not resp.ok or resp.data = invalid or Type(resp.data) <> "roAssociativeArray" then
+        m.wideAsked = ""
+        return
+    end if
+    if resp.context = invalid or m.item = invalid or resp.context.target <> Str_orEmpty(m.item.content_id) then return
+    m.wideDetail = resp.data
+    updateSelectors()
 end sub
 
 function spoilerSignature() as string
@@ -375,6 +426,7 @@ sub onItem(event as object)
     Launch_ready("detail")
     ensureSettings()
     ThemeMusic_show(m.item)
+    loadWideDetail()
 
     seriesId = Str_orEmpty(m.item.series_id)
     if m.itemType = "series" then seriesId = Str_orEmpty(m.item.content_id)
@@ -415,7 +467,7 @@ end sub
 
 sub refreshUserState()
     m.loadedRev = DataRev_current()
-    Api_get(itemPath(), Artwork_query({ image_size: "large" }, "detail"), "onItemRefreshed")
+    Api_get(itemPath(), itemQuery(), "onItemRefreshed")
     ' The box set row's watched marks follow too; a failed read keeps what it shows.
     loadMovieBoxSet()
     ' A collection edited elsewhere shows on return (TvItemDetailViewModel.refreshOnReturn).
@@ -428,6 +480,7 @@ sub onItemRefreshed(event as object)
         m.item = SeriesChoice_overlay(resp.data)
         updatePrimary()
         updateToggles()
+        loadWideDetail()
     else if m.seriesReturn = invalid then
         return
     end if
@@ -817,11 +870,17 @@ end function
 
 ' The item detail the selectors describe: the title itself, or a series' next-up episode once its
 ' detail landed; invalid meanwhile.
+' On a page opened in a library (LibraryScope.brs) the menus offer only that library's files: a
+' series' next-up episode's detail (read unscoped, like Silo's watch state) keeps the files the
+' library's episode list listed for it, and a movie or episode page whose scoped read lists no file
+' to start offers every file.
 function selectorDetail() as dynamic
     if m.itemType = "series" or m.itemType = "season" then
         if m.playDetail = invalid or Str_orEmpty(m.playDetail.content_id) <> selectorTargetId() then return invalid
-        return m.playDetail
+        if m.scope.libraryId = "" then return m.playDetail
+        return LibScope_filterVersions(m.playDetail, LibScope_fileIds(m.nextUp))
     end if
+    if m.scope.libraryId <> "" then return LibScope_withWideVersions(m.item, m.wideDetail)
     return m.item
 end function
 
@@ -1439,7 +1498,7 @@ sub loadSeasons()
     sid = seriesIdOf()
     if sid = "" then return
     m.seasonsFailed = false
-    Api_get("/api/v2/catalog/series/" + Str_urlEncode(sid) + "/seasons", { image_size: "medium", include_artwork: "false" }, "onSeasons")
+    Api_get("/api/v2/catalog/series/" + Str_urlEncode(sid) + "/seasons", LibScope_query({ image_size: "medium", include_artwork: "false" }, m.scope.libraryId), "onSeasons")
 end sub
 
 sub onSeasons(event as object)
@@ -1540,7 +1599,7 @@ sub loadEpisodes(n as integer)
     ' Each read carries its season and number: only the newest read for the season on screen may
     ' fill the row (a slow Season 1 answer must not land under the Season 2 chip).
     m.episodesSeq = m.episodesSeq + 1
-    Api_get("/api/v2/catalog/series/" + Str_urlEncode(sid) + "/seasons/" + n.ToStr() + "/episodes", Artwork_query({ image_size: "medium" }, "episodes"), "onEpisodes", { season: n, seq: m.episodesSeq })
+    Api_get("/api/v2/catalog/series/" + Str_urlEncode(sid) + "/seasons/" + n.ToStr() + "/episodes", LibScope_query(Artwork_query({ image_size: "medium" }, "episodes"), m.scope.libraryId), "onEpisodes", { season: n, seq: m.episodesSeq })
 end sub
 
 ' The series' episode_labels for its episodes (the page's own detail: a series, season or episode
@@ -1767,7 +1826,7 @@ sub onTrTick()
         return
     end if
     job.polls = job.polls + 1
-    Api_get("/api/v2/catalog/series/" + Str_urlEncode(sid) + "/seasons/" + Str_orEmpty(job.seasonNumber) + "/episodes", Artwork_query({ image_size: "medium" }, "episodes"), "onTrPoll", { seasonId: job.seasonId })
+    Api_get("/api/v2/catalog/series/" + Str_urlEncode(sid) + "/seasons/" + Str_orEmpty(job.seasonNumber) + "/episodes", LibScope_query(Artwork_query({ image_size: "medium" }, "episodes"), m.scope.libraryId), "onTrPoll", { seasonId: job.seasonId })
 end sub
 
 sub onTrPoll(event as object)
@@ -1830,7 +1889,7 @@ sub onEpisodeSelected()
     if m.itemType = "series" then
         playEpisode(ep)
     else
-        Nav_push("DetailScreen", { itemId: ep.content_id, itemType: "episode" })
+        Nav_push("DetailScreen", sameTitleParams({ itemId: ep.content_id, itemType: "episode" }))
     end if
 end sub
 
@@ -2762,7 +2821,7 @@ sub onEpisodeMenuChosen(id as string)
     if id = "ep_watched" or id = "ep_unwatched" then
         writeWatched(epId, id = "ep_watched", "episode")
     else if id = "ep_open" and epId <> "" then
-        Nav_push("DetailScreen", { itemId: epId, itemType: "episode" })
+        Nav_push("DetailScreen", sameTitleParams({ itemId: epId, itemType: "episode" }))
     end if
 end sub
 
@@ -2816,11 +2875,11 @@ sub onMenuChosen()
     else if id = "watchlist" then
         onWatchlistToggle()
     else if id = "series" then
-        Nav_push("DetailScreen", { itemId: Str_orEmpty(m.item.series_id), itemType: "series" })
+        Nav_push("DetailScreen", sameTitleParams({ itemId: Str_orEmpty(m.item.series_id), itemType: "series" }))
     else if id = "season" then
         for each s in m.seasons
             if toInt(s.season_number) = toInt(m.item.season_number) then
-                Nav_push("DetailScreen", { itemId: Str_orEmpty(s.content_id), itemType: "season" })
+                Nav_push("DetailScreen", sameTitleParams({ itemId: Str_orEmpty(s.content_id), itemType: "season" }))
             end if
         end for
     end if

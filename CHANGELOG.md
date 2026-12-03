@@ -3,6 +3,16 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.26.0
+
+December 3, 2026.
+
+**New**
+- **Titles opened inside a library show that library's versions:** when your server is set to keep versions to each library, a movie or show opened from a library, one of its rows, its Explore all page, or a Home row that shows one library (such as "Recently Added in Movies 4K") now lists only that library's versions in Edition and Version, and Auto picks among them. Titles opened from search, collections or Home's own row pages still list every version.
+
+**Fixed**
+- **Copied streams that start at the very beginning no longer jump back:** when a copied stream (the server repacking the file without converting it) started near the beginning, Roku begins it up to about 10 seconds in and cannot go further back, so Siku's attempt to seek back did nothing. It now plays on from there, and an early resume that Roku opened too far in starts once more from the beginning. Jumping to a point in the first 10 seconds also starts faster.
+
 ## v0.25.0
 
 December 2, 2026.

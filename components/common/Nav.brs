@@ -47,8 +47,9 @@ end function
 
 ' Opens the right detail page for a catalog item. card: the card that was picked, if any; a movie
 ' or series card seeds the page (Nav_detailSeed), so it draws the card's title, facts and artwork at
-' once and fills in when its detail request answers (Silo Android #971).
-sub Nav_openItem(itemId as string, itemType = "" as dynamic, card = invalid as dynamic)
+' once and fills in when its detail request answers (Silo Android #971). openLibraryId / scopeFrom: the
+' library a video title opens in and where that came from (LibraryScope.brs); "" = none.
+sub Nav_openItem(itemId as string, itemType = "" as dynamic, card = invalid as dynamic, openLibraryId = "" as dynamic, scopeFrom = "" as string)
     t = Str_orEmpty(itemType)
     if Nav_isAudioType(t) then
         Nav_push("AudioDetailScreen", { itemId: itemId, itemType: LCase(t) })
@@ -56,6 +57,11 @@ sub Nav_openItem(itemId as string, itemType = "" as dynamic, card = invalid as d
         p = { itemId: itemId, itemType: t }
         seed = Nav_detailSeed(card, itemId)
         if seed <> invalid then p.seed = seed
+        lib = Str_orEmpty(openLibraryId)
+        if lib <> "" and scopeFrom <> "" then
+            p.libraryId = lib
+            p.scopeFrom = scopeFrom
+        end if
         Nav_push("DetailScreen", p)
     end if
 end sub

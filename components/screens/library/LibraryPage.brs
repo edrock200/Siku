@@ -1230,8 +1230,17 @@ sub onGridSelected()
         m.pressTimer.control = "stop"
         m.pressTimer.control = "start"
     else
-        CardActions_openDetail(card)
+        openCard(card)
     end if
+end sub
+
+' A title opens in this page's library when it browses one (its grid, or a library row's Explore all
+' page); Home's row page, collections and the personal lists open titles without one (LibraryScope.brs).
+sub openCard(card as object)
+    drillKind = ""
+    if m.drill <> invalid then drillKind = Str_orEmpty(m.drill.kind)
+    sc = LibScope_libraryPage(m.mode, drillKind, prm("libraryId"), prm("scope", "home"), prm("sectionType"))
+    CardActions_openDetail(card, sc.libraryId, sc.origin)
 end sub
 
 sub onPressHeld()
@@ -1245,7 +1254,7 @@ sub flushPendingSelect()
     idx = m.pendingSelect
     m.pendingSelect = invalid
     if idx <> invalid and idx >= 0 and idx < m.cards.Count() then
-        if m.cards[idx] <> invalid then CardActions_openDetail(m.cards[idx])
+        if m.cards[idx] <> invalid then openCard(m.cards[idx])
     end if
 end sub
 

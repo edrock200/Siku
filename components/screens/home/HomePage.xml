@@ -21,6 +21,7 @@
   <script type="text/brightscript" uri="pkg:/components/common/HomeCache.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/SectionRows.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/CollectionRows.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/LibraryScope.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/HomeWatch.brs" />
   <script type="text/brightscript" uri="pkg:/components/screens/home/HomeLive.brs" />
   <children>

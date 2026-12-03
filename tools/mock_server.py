@@ -38,6 +38,14 @@ clears one); GET /mock/switch lists them.
                                  movie or series card shows the card's copy meanwhile (Silo Android #971). Log:
                                  DETAIL <id> delay=
   detail_fail=1                  the next video detail read answers 500 (the card's copy is cleared for the error)
+  library_scope=1                library-scoped title pages (catalog.scope_versions_to_library on, silo-server #5758):
+                                 Home's "Recently Added in Movies" carries library_id 1 and "Recently Added in Shows"
+                                 library_id 2; Northern Lights (movie:northern-lights) has a 1080p file in Movies (42)
+                                 and a 2160p HDR file in a "Movies 4K" library (44), and every episode a second 2160p
+                                 file there (9<file id>). An item read or episode list with library_id lists only
+                                 that library's files; without one, every file. Log: LIBRARY SCOPE item <id>
+                                 library_id=<id|-> files=<ids>, LIBRARY SCOPE episodes <series> season=<n> library_id=
+                                 files=<the first two episodes' files>,… ; SEASONS SCOPE <series> library_id=
   audiobook_wav=1                audiobook parts are WAV (pcm_s16le, Silo Android #707): a start whose original_http
                                  audio_decode_codecs and codecs_audio lack pcm_s16le answers adaptation_unavailable
                                  ("No validated playback route ..."), as the server does. Log: AUDIO WAV file= codec=
@@ -579,6 +587,66 @@ OVERLAY_AUDIO = ["TrueHD Atmos", "EAC3", "DTS-HD MA", "AAC"]
 OVERLAY_HDR = ["DV", "HDR10", "", "HDR10+"]
 
 
+def library_scope_on():
+    return str(STATE["switches"].get("library_scope") or "") not in ("", "0", "off")
+
+
+# --switch library_scope=1: the library each extra file lives in ("7" is a Movies 4K library this
+# profile does not list); every other file is in its title's own library (movies 1, shows 2).
+LIBRARY_SCOPE_4K = "7"
+
+
+def library_scope_versions(cid, versions):
+    """The versions of cid with the Movies 4K copy added (Northern Lights and every episode)."""
+    if not versions:
+        return versions
+    if cid == "movie:northern-lights":
+        if any(str(v.get("file_id")) == "44" for v in versions):
+            return versions
+        v = dict(versions[0])
+        v.update({"file_id": "44", "resolution": "2160p", "codec_video": "hevc", "codec_audio": "eac3", "container": "mkv",
+                  "hdr": True, "bitrate": 24000, "file_size": 20000000000})
+        return [v] + list(versions)
+    if cid.startswith("episode:"):
+        base = versions[0]
+        fid = "9" + str(base.get("file_id"))
+        if any(str(v.get("file_id")) == fid for v in versions):
+            return versions
+        v = dict(base)
+        v.update({"file_id": fid, "resolution": "2160p", "codec_video": "hevc", "container": "mkv", "hdr": True})
+        return [v] + list(versions)
+    return versions
+
+
+def library_scope_library(item, fid):
+    """The library file fid of item lives in."""
+    if fid == "44" or (item["content_id"].startswith("episode:") and fid.startswith("9")):
+        return LIBRARY_SCOPE_4K
+    return "1" if item.get("type") == "movie" else "2"
+
+
+def library_scope_apply(kind, item, lib, quiet=False):
+    """An item read's versions, or an episode list entry's files, under library_id lib ("" = every
+    library). The extra 4K files are in library 7, the others in the title's own library."""
+    if not library_scope_on() or not item:
+        return item
+    key = "files" if kind == "episodes" else "versions"
+    files = item.get(key) or []
+    if kind == "item" and item["content_id"].startswith("episode:") and files and item.get("files"):
+        # The detail's file is the one the episode list names (the generic detail says 42).
+        files = [dict(files[0], file_id=str(item["files"][0]["file_id"]))] + list(files[1:])
+    files = library_scope_versions(item["content_id"], files)
+    if lib:
+        files = [f for f in files if library_scope_library(item, str(f.get("file_id"))) == lib]
+    out = dict(item)
+    out[key] = files
+    if not quiet:
+        line = "LIBRARY SCOPE %s %s library_id=%s files=%s" % (kind, item["content_id"], lib or "-", ",".join(str(f.get("file_id")) for f in files))
+        print(line, flush=True)
+        LOG.append(line)
+    return out
+
+
 def overlays_on():
     v = STATE["switches"].get("card_overlays")
     return v not in (None, "", 0, "0", "off", "404", "500", False)
@@ -1036,8 +1104,10 @@ def home_sections(lazy=True):
         {"id": "continue_watching", "section_type": "continue_watching", "title": "Continue Watching", "featured": False, "total_count": len(cw), "items": cw},
         {"id": "next_up", "section_type": "next_up", "title": "Next Up", "featured": False, "total_count": len(nu), "items": nu},
         # All 24 movies: more than a row's 20 cards, so the cap and "Explore all" can be seen.
-        {"id": "recent_movies", "section_type": "recently_added", "title": "Recently Added in Movies", "featured": False, "total_count": len(ms), "items": ms},
-        {"id": "recent_series", "section_type": "recently_added", "title": "Recently Added in Shows", "featured": False, "total_count": len(ss), "items": ss},
+        {"id": "recent_movies", "section_type": "recently_added", "title": "Recently Added in Movies", "featured": False, "total_count": len(ms), "items": ms}
+        | ({"library_id": "1"} if library_scope_on() else {}),
+        {"id": "recent_series", "section_type": "recently_added", "title": "Recently Added in Shows", "featured": False, "total_count": len(ss), "items": ss}
+        | ({"library_id": "2"} if library_scope_on() else {}),
     ] + episode_poster_rows() + [
         # lazy_rows: sent without its cards, read on its own (GET /api/v2/home/sections/{id}/items).
         {"id": "hidden_gems", "section_type": "hidden_gems", "title": "Hidden Gems", "featured": False, "total_count": 10,
@@ -3712,6 +3782,8 @@ class Handler(BaseHTTPRequestHandler):
                 STATE["switches"].pop("detail_fail", None)
                 return self.problem(500, "internal", "Detail failed (detail_fail)")
             d = detail(m.group(1))
+            if d and d.get("type") in ("movie", "episode"):
+                d = library_scope_apply("item", d, q.get("library_id", [""])[0])
             return self.send(200, series_effective(self, d, q)) if d else self.problem(404, "not_found", "Not found")
         m = re.match(r"^/api/v2/catalog/series/([^/]+)/seasons$", p)
         if m and STATE["switches"].get("seasons_fail"):
@@ -3720,6 +3792,9 @@ class Handler(BaseHTTPRequestHandler):
             for i, s in enumerate(all_series()):
                 if s["content_id"] == m.group(1):
                     _, seasons, eps = SERIES[i]
+                    if library_scope_on():
+                        print("SEASONS SCOPE %s library_id=%s" % (s["content_id"], q.get("library_id", ["-"])[0]), flush=True)
+                        LOG.append("SEASONS SCOPE %s library_id=%s" % (s["content_id"], q.get("library_id", ["-"])[0]))
                     items = [{"content_id": "season:%s-%d" % (s["content_id"], n), "season_number": n,
                               "title": "Season %d" % n, "episode_count": eps, "is_specials": False,
                               "user_data": {"played": all(episode_id(s["content_id"], n, e) in STATE["watched"] for e in range(1, eps + 1))},
@@ -3746,7 +3821,14 @@ class Handler(BaseHTTPRequestHandler):
                         print("EPISODES translation=%s" % season_translation_state(), flush=True)
                     if sn == mock_specials_season(i):
                         return self.send(200, {"items": [episode(i, sn, e) for e in range(1, 4)]})
-                    return self.send(200, {"items": [episode(i, sn, e) for e in range(1, eps + 1)] if 1 <= sn <= seasons else []})
+                    lib = q.get("library_id", [""])[0]
+                    items = [library_scope_apply("episodes", episode(i, sn, e), lib, True) for e in range(1, eps + 1)] if 1 <= sn <= seasons else []
+                    if library_scope_on():
+                        line = "LIBRARY SCOPE episodes %s season=%d library_id=%s files=%s" % (s["content_id"], sn, lib or "-",
+                                                                                              ",".join(f["file_id"] for it in items[:2] for f in it["files"]) + ",…")
+                        print(line, flush=True)
+                        LOG.append(line)
+                    return self.send(200, {"items": items})
             return self.problem(404, "not_found", "Not found")
         if p == "/api/v2/catalog/search/capabilities":
             # --switch people_scope=0|fail: an older server without people_media_scope, or a failed read.

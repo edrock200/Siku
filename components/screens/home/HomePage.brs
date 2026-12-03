@@ -708,6 +708,9 @@ sub onExploreSelected()
     if sid = "" then return
     title = Str_orEmpty(sel.title)
     params = { section: "section", sectionId: sid, title: title }
+    ' A library row's page opens its titles in the library, a collection's row in none (LibraryScope.brs).
+    sec = sectionOfRow(Str_orEmpty(sel.rowId))
+    if sec <> invalid then params.sectionType = Str_orEmpty(sec.section_type)
     lib = libraryId()
     scope = "home"
     if lib <> "" then scope = "library"
@@ -805,8 +808,22 @@ sub onItemSelected()
         openCollection(sel.card)
         return
     end if
-    CardActions_openDetail(sel.card)
+    ' A row the server keeps to one library (its section's library_id, silo-server #5758), or any
+    ' non-collection row of a library page, opens its titles in that library (LibraryScope.brs).
+    lib = LibScope_rowLibrary(sectionOfRow(Str_orEmpty(sel.rowId)), libraryId())
+    origin = "home_row"
+    if libraryId() <> "" then origin = "library_row"
+    CardActions_openDetail(sel.card, lib, origin)
 end sub
+
+' The section a drawn row came from (rows keep their section's id), else invalid.
+function sectionOfRow(rowId as string) as dynamic
+    if rowId = "" or m.sections = invalid then return invalid
+    for each e in m.sections
+        if Str_orEmpty(e.section.id) = rowId then return e.section
+    end for
+    return invalid
+end function
 
 ' A row of collections' card opens the collection's page as Android TV opens it
 ' (CollRows_openParams): from Home a server collection in its own library and a personal one without

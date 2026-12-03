@@ -196,8 +196,9 @@ sub CardActions_onWatchedAnswer(event as object)
 end sub
 
 ' Opens the detail page for a card, or BoxSetScreen for a box set card (Silo Android #646; it has
-' no item menu, CardActions_hasMenu).
-sub CardActions_openDetail(card as object)
+' no item menu, CardActions_hasMenu). openLibraryId / scopeFrom: the library a title opens in
+' (LibraryScope.brs; "" = none); a box set keeps its page's library as before.
+sub CardActions_openDetail(card as object, openLibraryId = "" as dynamic, scopeFrom = "" as string)
     bs = BoxSet_of(card)
     if bs <> invalid then
         p = BoxSet_screenParams(bs, AA_get(m.top.params, "libraryId", ""))
@@ -207,5 +208,5 @@ sub CardActions_openDetail(card as object)
     end if
     id = Str_orEmpty(card.content_id)
     if id = "" then return
-    Nav_openItem(id, card.type, card)
+    Nav_openItem(id, card.type, card, openLibraryId, scopeFrom)
 end sub

@@ -626,6 +626,24 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   then the `downloaded_subtitle_id` URL pin; adopting a finished AI track matches on it. Host tests
   `tests/test_subtitle_stored_id.py`. Mock: `--switch stored_subtitle_id=on|only|off` (default on; only drops the other two hints;
   off is an older server; log `SUBTITLE STORED id= stored_subtitle_id=`).
+- Library-scoped title pages (silo-server `catalog.scope_versions_to_library`, #5758; adapted from silo-roku 1c47941 / bc1f5b9
+  and Silo Android TV 801955b20; `LibraryScope.brs`, host tests `tests/test_library_scope.py`): a Home row whose section carries
+  `library_id` (Continue Watching too) opens titles in it (`home_row`); a library's Recommended rows (not a `collection` section,
+  `library_row`), its grid (`library`) and a library row's Explore all page (not a collection's, `row_page`) open them in that
+  library. Home's Explore all, collections, personal lists, Search, people, More Like This and box sets open in none; DetailScreen
+  is scoped only with `libraryId` + `scopeFrom` (a box set's `libraryId` alone scopes nothing). A scoped page sends `library_id` on
+  its item, seasons, episodes and translation-poll reads and passes it to the same title's episode, season and series pages; the
+  next-up episode's detail read and the player stay unscoped. A series page's Edition/Version/Auto offer only the episode's files
+  the scoped episode list listed; a scoped movie or episode read with no file that can start is read again unscoped (every file).
+  Console: `[siku-detail] detail scope library=<id|none> from=<home_row|library_row|library|row_page|elsewhere> type=`, `scope
+  library=<id> lists no file to start; reading every file`. Mock `--switch library_scope=1` (Recently Added in Movies / Shows carry
+  `library_id` 1 / 2; Northern Lights file 44 and every episode's `9<id>` are in library 7; log `LIBRARY SCOPE item|episodes`,
+  `SEASONS SCOPE`).
+- Copy remux late starts (silo-roku 4561dc1, AG-662, device-tested by Silo on an Ultra): Roku treats a growing copy remux as live,
+  joins up to ~10 s in and never seeks below the join. `SeekReanchor_startAction` returns `late` (play on, no seek) for a copy remux
+  opened past a start under 10 s, and `reanchor` once for an early resume (stream origin > 0) opened more than 13 s in
+  (`SeekReanchor_lateJoinSeconds`); a reanchor to a target under 10 s skips the 1.5 s hold (`SeekReanchor_holds`) and one to 0 has
+  no lead-in. Console: `start check … action=late`. Simulator cannot play: device only.
 - When a user report says "video but no sound", "direct play refused" or "fails at once", read
   the `[siku-playback]` line before touching code; the skill's error table maps each to a cause.
 
