@@ -1,19 +1,18 @@
 ' Editions (cuts) of a title and the file Version Auto picks within one (Silo Android #899,
-' shared/.../playback/DetailVersionSelector.kt and model/catalog/PlaybackEditions.kt; the same
-' rule as Silo's web, Apple and Roku apps, silo-roku 7bb02a9). Pure: no SceneGraph, no Tx, so the
-' host tests run it (tests/test_edition.py). Include with
+' shared/.../playback/DetailVersionSelector.kt and model/catalog/PlaybackEditions.kt). Since Silo
+' Android ecd342310 / #1133 and silo-roku cbdaf13 / #128 every Silo client trusts the server's order
+' for both: the server lists editions and versions in the order it recommends. Pure: no SceneGraph,
+' no Tx, so the host tests run it (tests/test_edition.py). Include with
 ' <script uri="pkg:/components/common/Edition.brs" />; needs Utils.
 '
-' Edition picks the cut; Version picks the file. Version Auto is the edition's best first-part
-' file for the quality preference and never changes the edition:
+' Edition picks the cut; Version picks the file. Version Auto is a first-part file of the edition
+' for the quality preference and never changes the edition:
 ' - an explicit Version pick (pinned file id) wins;
 ' - the edition is the viewer's pick, else the one last played (user_data.last_edition_key, where
-'   a present "" names the unnamed edition, then the edition of last_file_id), else, by name first,
-'   the unnamed / standard / default cut, then a theatrical one, then any other, and among the cuts
-'   of that class the one whose Auto file compares best (Edition_opening; Silo Android #996,
-'   silo-roku 3e7ee3a, silo-server #4511);
-' - Auto is the best file at or below the preference, else the closest above it, else a file of
-'   unknown resolution, ranked in the server's version order (resolution, HDR, file size);
+'   a present "" names the unnamed edition, then the edition of last_file_id), else the first
+'   edition in server order (playback_variants' order, else first appearance in versions);
+' - Auto keeps the server's list order: the first file at or below the preference, else the first
+'   file of the lowest resolution above it, else (no resolution known) the first file;
 ' - while the title has a resume point, a later part of a multi-part copy the viewer stopped in is
 '   kept, so Resume continues that part; otherwise Auto starts at part 1.
 ' SPDX-License-Identifier: AGPL-3.0-or-later
@@ -60,11 +59,6 @@ function Edition_label(raw as dynamic, key as dynamic) as string
         end if
     end for
     return words.Join(" ")
-end function
-
-function Edition_hdr(v as object) as boolean
-    f = LCase(Str_orEmpty(v.hdr)).Trim()
-    return f = "true" or f = "1"
 end function
 
 ' ---------- Parts (PlaybackParts.kt) ----------
@@ -244,147 +238,31 @@ end function
 
 ' ---------- Version Auto ----------
 
-' The server's version order: resolution, HDR before SDR, larger file; stable otherwise.
-function Edition_serverOrder(list as object) as object
-    out = []
-    for each v in list
-        at = out.Count()
-        for i = 0 to out.Count() - 1
-            if at = out.Count() and Edition_before(v, out[i]) then at = i
-        end for
-        out.Push(invalid)
-        j = out.Count() - 1
-        while j > at
-            out[j] = out[j - 1]
-            j = j - 1
-        end while
-        out[at] = v
-    end for
-    return out
-end function
-
-function Edition_before(a as object, b as object) as boolean
-    ra = Edition_rank(a.resolution)
-    rb = Edition_rank(b.resolution)
-    if ra <> rb then return ra > rb
-    ha = Edition_hdr(a)
-    hb = Edition_hdr(b)
-    if ha <> hb then return ha
-    return Num_or(a.file_size, 0) > Num_or(b.file_size, 0)
-end function
-
-' Version Auto among candidates for cap (0 = none): the best file at or below it, else the closest
-' above it; a file of unknown resolution only when no file's resolution is known.
+' Version Auto among candidates (in server order) for cap (0 = none), keeping the server's order:
+' the first file at or below it, else the first file of the lowest resolution above it; a file of
+' unknown resolution only when no file's resolution is known (then the first file).
 function Edition_autoAmong(candidates as object, cap as integer) as dynamic
     if candidates.Count() = 0 then return invalid
-    ordered = Edition_serverOrder(candidates)
-    known = []
-    for each v in ordered
-        if Edition_rank(v.resolution) > 0 then known.Push(v)
-    end for
-    if known.Count() = 0 then return ordered[0]
-    if cap <= 0 then return known[0]
-    for each v in known
-        if Edition_rank(v.resolution) <= cap then return v
-    end for
     closest = invalid
-    for each v in known
+    for i = 0 to candidates.Count() - 1
+        v = candidates[i]
         r = Edition_rank(v.resolution)
-        if closest = invalid or r < Edition_rank(closest.resolution) then closest = v
+        if r > 0 then
+            if cap <= 0 or r <= cap then return v
+            if closest = invalid then
+                closest = v
+            else if r < Edition_rank(closest.resolution) then
+                closest = v
+            end if
+        end if
     end for
-    return closest
+    if closest <> invalid then return closest
+    return candidates[0]
 end function
 
 ' The file Version Auto picks in an edition (picking the edition keeps it).
 function Edition_autoFile(edition as object, quality as dynamic) as dynamic
     return Edition_autoAmong(Edition_firstParts(edition.files), Edition_cap(quality))
-end function
-
-' 0 for the unnamed or standard edition, 1 for a theatrical one, 2 for any other cut. Matches
-' DetailVersionSelector.kt's `preference` exactly: the trimmed, lower-cased key and raw name; empty
-' names (the unnamed edition) are 0; "standard" / "default", or starting "standard " / ending
-' " standard", are 0; containing "theatrical" is 1.
-function Edition_preference(edition as object) as integer
-    names = []
-    for each n in [edition.id, edition.raw]
-        t = LCase(Str_orEmpty(n)).Trim()
-        if t <> "" then names.Push(t)
-    end for
-    if names.Count() = 0 then return 0
-    for each t in names
-        if t = "standard" or t = "default" or Left(t, 9) = "standard " or Right(t, 9) = " standard" then return 0
-    end for
-    for each t in names
-        if Instr(1, t, "theatrical") > 0 then return 1
-    end for
-    return 2
-end function
-
-' The name class Edition_preference gives, for the console line: "standard" (unnamed, standard or
-' default), "theatrical" or "other".
-function Edition_className(pref as integer) as string
-    if pref = 0 then return "standard"
-    if pref = 1 then return "theatrical"
-    return "other"
-end function
-
-' How many editions share the given edition's name class (the cuts Edition_opening compared).
-function Edition_classCount(editions as object, at as integer) as integer
-    if at < 0 or at >= editions.Count() then return 0
-    pref = Edition_preference(editions[at])
-    n = 0
-    for i = 0 to editions.Count() - 1
-        if Edition_preference(editions[i]) = pref then n = n + 1
-    end for
-    return n
-end function
-
-' The edition a page opens on with no history, chosen by name first (Silo Android #996,
-' silo-roku 3e7ee3a, silo-server #4511): only the cuts in the best Edition_preference class
-' present compete, so a standard cut is never passed over for a longer one in better quality.
-' Among those, each cut's Auto file is compared by fit (within the cap or no cap, then above it,
-' then unknown resolution), resolution (higher within the cap, lower above it), HDR, then server
-' order. File size is not compared across cuts.
-function Edition_opening(editions as object, quality as dynamic) as integer
-    cap = Edition_cap(quality)
-    bestClass = 3
-    for i = 0 to editions.Count() - 1
-        p = Edition_preference(editions[i])
-        if p < bestClass then bestClass = p
-    end for
-    best = invalid
-    for i = 0 to editions.Count() - 1
-        if Edition_preference(editions[i]) = bestClass then
-            auto = Edition_autoFile(editions[i], quality)
-            if auto <> invalid then
-                r = Edition_rank(auto.resolution)
-                fit = 0
-                if r = 0 then
-                    fit = 2
-                else if cap > 0 and r > cap then
-                    fit = 1
-                end if
-                c = { at: i, fit: fit, rank: r, hdr: Edition_hdr(auto) }
-                if best = invalid then
-                    best = c
-                else if Edition_opensBefore(c, best) then
-                    best = c
-                end if
-            end if
-        end if
-    end for
-    if best = invalid then return 0
-    return best.at
-end function
-
-function Edition_opensBefore(a as object, b as object) as boolean
-    if a.fit <> b.fit then return a.fit < b.fit
-    if a.rank <> b.rank then
-        if a.fit = 1 then return a.rank < b.rank
-        return a.rank > b.rank
-    end if
-    if a.hdr <> b.hdr then return a.hdr
-    return a.at < b.at
 end function
 
 ' Whether the title has a resume point: a saved position above 0 (the played flag is ignored; the
@@ -397,8 +275,8 @@ end function
 ' What the page shows for an item detail (versions, playback_variants, user_data):
 '   { version: the file shown and played (invalid without versions), editions: Edition_list,
 '     edition: the place of the current edition (-1 with no editions),
-'     source: "pinned" | "picked" | "last_edition" | "last_file" | "best" | "none" (how the
-'             edition was chosen; "none" without editions),
+'     source: "pinned" | "picked" | "last_edition" | "last_file" | "server_first" | "none" (how
+'             the edition was chosen; "none" without editions),
 '     laterPart: true when Auto kept the later part being resumed }
 ' pinnedFileId: the Version pick ("" = Auto). editionId: the Edition pick (invalid = none).
 function Edition_resolve(detail as dynamic, pinnedFileId as string, editionId as dynamic, quality as dynamic) as object
@@ -442,8 +320,8 @@ function Edition_resolve(detail as dynamic, pinnedFileId as string, editionId as
         out.source = "last_file"
     end if
     if at < 0 then
-        at = Edition_opening(editions, quality)
-        out.source = "best"
+        at = 0
+        out.source = "server_first"
     end if
     out.edition = at
     edition = editions[at]

@@ -3,6 +3,13 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.27.0
+
+December 4, 2026.
+
+**Changed**
+- **Titles open on the edition and version your server recommends:** a movie with several editions now opens on the one you last watched, otherwise the first one your server lists, instead of Siku guessing from the names (such as preferring a "Standard" or "Theatrical" cut). The automatic version is the first one your server lists that fits your quality setting. Continue Watching and Up Next start that same file, so they no longer pick a 4K file the server then has to convert when a version that fits your setting exists.
+
 ## v0.26.0
 
 December 3, 2026.

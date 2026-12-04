@@ -135,14 +135,19 @@ clears one); GET /mock/switch lists them.
                                  CAPS <sources>; every catalog read with a sort logs CATALOG SORT <sort>
   no_runtime=1                   detail pages carry runtime 0 (a server without a stored running time);
                                  the files keep their measured duration
-  editions=1|lastfile|none|standard
+  editions=1|lastfile|none|standard|variants
                                  Iron Orchard has two editions (Silo Android #899): Theatrical Cut (files 70
                                  2160p HDR, 71 1080p) and Director's Cut (72 2160p HDR, 73 1080p), with
                                  playback_variants. 1: last played file 73 with last_edition_key directors_cut;
-                                 lastfile: only last_file_id 73; none: no history (the page opens by name class:
-                                 Theatrical before the Director's Cut). standard (Silo Android #996): no history,
-                                 Extended Cut (files 74 2160p HDR, 75 1080p) listed first and a Standard edition
-                                 (76 1080p SDR only); the page opens on Standard. Log: EDITIONS detail <mode>
+                                 lastfile: only last_file_id 73; none: no history (the page opens on the first
+                                 edition in server order, Theatrical; Silo Android #1133, silo-roku #128).
+                                 variants: no history, playback_variants list the Director's Cut first while
+                                 versions list Theatrical first; the page opens on the Director's Cut. standard:
+                                 no history, Extended Cut (files 74 2160p HDR, 75 1080p) listed first and a
+                                 Standard edition (76 1080p SDR only); the page opens on the Extended Cut (no
+                                 name preference any more). Version Auto plays the first listed file the quality
+                                 preference allows (70 / 72 / 74 at Auto, 71 / 73 / 75 at 1080p). Log: EDITIONS
+                                 detail <mode>
   parent_artwork=1               episode cards, episode lists and episode detail carry series_poster_url,
                                  series_backdrop_url and season_poster_url (+ *_thumbhash), as servers with
                                  episode_parent_artwork send them (Silo #711)
@@ -1036,7 +1041,8 @@ def mock_editions(d, mode):
     dur = d.get("duration_seconds", 3000)
     cuts = [("theatrical", "Theatrical Cut", ["70", "71"], dur), ("directors_cut", "Director's Cut", ["72", "73"], dur + 1260)]
     if mode == "standard":
-        # A better-quality Extended Cut listed first loses to the Standard edition by name (Silo Android #996).
+        # An Extended Cut listed before a Standard edition: the first listed opens (Silo Android #1133; until
+        # then the Standard edition won by name, Silo Android #996).
         cuts = [("extended", "Extended Cut", ["74", "75"], dur + 900), ("standard", "Standard", ["76"], dur)]
     files = []
     variants = []
@@ -1054,6 +1060,9 @@ def mock_editions(d, mode):
         variants.append({"variant_id": key + "|single", "edition_key": key, "edition_raw": raw, "part_count": 1, "total_duration": length,
                          "presentation_kind": "single", "presentation_group_key": key, "default_file_id": fids[0],
                          "parts": [{"part_index": 1, "default_file_id": fids[0], "total_duration": length, "versions": group}]})
+    if mode == "variants":
+        # The server's recommended edition comes first in playback_variants, whatever the versions list says.
+        variants.reverse()
     d["versions"] = files
     d["playback_variants"] = variants
     ud = d["user_data"]
@@ -3968,6 +3977,7 @@ class Handler(BaseHTTPRequestHandler):
                 vs.append(v)
             # The profile's subtitle preferences (and series choices) as the server resolves them for this title.
             return self.send(200, series_effective(self, {"content_id": d["content_id"], "type": d["type"], "title": d["title"], "versions": vs,
+                                   "playback_variants": d.get("playback_variants") or [],
                                    "series_title": d.get("series_title"),
                                    "user_data": d["user_data"], "series_id": d.get("series_id"), "season_number": d.get("season_number"),
                                    "episode_number": d.get("episode_number"), "intro": {"start_seconds": 30, "end_seconds": 90}}, q))

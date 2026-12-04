@@ -417,17 +417,21 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   pause/play, skip, scrub/hold-seek commit, chapter, skip pill, voice or phone-remote pause/seek (`[siku-playback] still watching
   count reset (viewer)` when it was above 0); intro auto-skip and re-anchors do not.
 - v0.3.0 (two reviews + profile management): `[siku-playback] replan queued|dequeued|answer dropped …` (`PlayerReplanFence.brs`; mock `--switch replan_delay=<s>`, `start_delay=<s>`), `unused session stopped reason=`, `ai live reconnect …` (mock `ai_live=drop`), `try again at N s file=`, `media refused status=N …` (`debugVideoError=auth[:N]`, mock `server_resume=<s>`), HUD panes scroll (mock `chapters=<n>`); `[siku-auth] logout outcome=` (`Api_revoke`, mock `stale_logout=1`), `refresh answer kept for …`; `[siku-accounts] forgot N account(s) on servers no longer saved`; `[siku-audio] stream error N; starting again once`, `part finished early`; `[siku-search] titles page …`, `people search media_scope supported=` (mock `search_hidden=1`, `people_scope=0|fail`); `[siku-profiles] manage mode …`, `edit: save|delete outcome=` (ProfileManage.brs, EditProfileScreen; `debugManage=1`, `debugProfileName=`; mock `policy_revision=1`, `profile_write=fail`, `profiles=<n>`); `[siku-diag] registry write failed key=`.
-- Editions (Silo Android #899, silo-roku 7bb02a9; `Edition.brs`, host tests `tests/test_edition.py`): Edition picks the cut,
-  Version Auto the best first-part file of that cut for `playback.preferred_quality`; the page opens on `last_edition_key`,
-  then the edition of `last_file_id`, else by name first (Silo Android #996, silo-roku 3e7ee3a, silo-server #4511;
-  `Edition_preference`, Android's exact match: trimmed, lower-cased key and raw name; unnamed, `standard`, `default`, `standard …`
-  or `… standard`, then anything containing `theatrical`, then any other cut) and only the cuts of the best class present compare
-  their Auto files (fit, resolution, HDR, then server order); Play sends the shown file unless it is the
-  last-played Auto file. `[siku-detail] edition source=last_edition|last_file|best|pinned [class=standard|theatrical|other compared=<n>]
-  editions= versions= quality= shown=` (once per decision; `class`/`compared` only with `best`), `edition picked versions= shown= (Version on Auto)`, `play file=sent|player reason=pinned|tracks|auto|last_played
-  shown=`, `shown file changed; audio and subtitle picks back to Auto`. Mock: `--switch editions=1|lastfile|none|standard` (Iron Orchard,
-  `movie:iron-orchard`: Theatrical 70/71, Director's Cut 72/73; `standard`: Extended Cut 74 2160p HDR / 75 listed first, Standard 76
-  1080p, opens on Standard; log `EDITIONS detail`).
+- Editions (Silo Android #899 / #1133 ecd342310, silo-roku 7bb02a9 / cbdaf13; `Edition.brs`, host tests `tests/test_edition.py`):
+  Edition picks the cut and Version Auto a first-part file of that cut; both trust the server's order. The page opens on
+  `last_edition_key`, then the edition of `last_file_id`, else the first edition in server order (`playback_variants`, else first
+  appearance in `versions`); no name preference and no quality comparison across cuts. Auto keeps the list order: the first file at
+  or below `playback.preferred_quality`, else the first file of the lowest resolution above it, else (no resolution known) the first
+  file; no re-sort by resolution, HDR or size. Library scope filters the list first. Play sends the shown file unless it is the
+  last-played Auto file. A start with no file and no listed `last_file_id` (Continue Watching, Up Next, deep links) plays what the
+  page's Auto would show (`Edition_resolve` in PlayerScreen, Android's `selectPlaybackVersion`; a listed `last_edition_key` keeps its
+  cut), else `versions[0]`. Console: `[siku-detail] edition source=last_edition|last_file|server_first|pinned editions= versions=
+  quality= shown=` (once per decision), `edition picked versions= shown= (Version on Auto)`, `play file=sent|player
+  reason=pinned|tracks|auto|last_played shown=`, `shown file changed; audio and subtitle picks back to Auto`; `[siku-playback] start
+  file=<id> source=last_file|auto edition=<source> quality=<q>|first`. Mock: `--switch editions=1|lastfile|none|standard|variants`
+  (Iron Orchard, `movie:iron-orchard`: Theatrical 70/71, Director's Cut 72/73; `variants`: `playback_variants` list the Director's
+  Cut first, which opens; `standard`: Extended Cut 74 2160p HDR / 75 listed first, which opens, then Standard 76; `/watch` carries
+  `playback_variants`; log `EDITIONS detail`).
 - Library sorts (Silo Android #843, silo-roku d4303e5; `CatalogSort.brs`, host tests `tests/test_catalog_sort.py`): the web
   client's list, names, order and default directions; a library lists the fields for its media (series add Latest Episode
   Added / Air Date), Favorites, Watchlist and collections leave out Progress / Date Viewed / Plays, the RT sorts only while

@@ -1023,12 +1023,8 @@ sub logEdition(st as object)
     if key = m.editionLogKey then return
     m.editionLogKey = key
     if st.source = "picked" then return ' onSelectorChosen logs the pick
-    line = "[siku-detail] edition source=" + st.source
-    if st.source = "best" then
-        ' The name class decides first (Silo Android #996); "compared" is how many cuts of it competed on quality.
-        line = line + " class=" + Edition_className(Edition_preference(st.editions[st.edition])) + " compared=" + Edition_classCount(st.editions, st.edition).ToStr()
-    end if
-    line = line + " editions=" + st.editions.Count().ToStr() + " versions=" + editionFiles(st).Count().ToStr()
+    ' source=server_first: nothing played, so the first edition the server lists (Silo Android #1133).
+    line = "[siku-detail] edition source=" + st.source + " editions=" + st.editions.Count().ToStr() + " versions=" + editionFiles(st).Count().ToStr()
     line = line + " quality=" + Settings_quality() + " shown=" + Tracks_versionCompact(st.version)
     if st.laterPart then line = line + " (resuming a later part)"
     Diag_log(line)
@@ -1055,7 +1051,7 @@ sub onEditionButton()
     openSelectorMenu("edition", Tx("Edition"), acts)
 end sub
 
-' Version: Auto (the best file of the current edition) and that edition's files.
+' Version: Auto (the current edition's first listed file the quality preference allows) and that edition's files.
 sub onVersionButton()
     acts = [{ id: "auto", label: Tx("Auto"), detail: Tx("Best match for this device"), checked: m.selFileId = "" }]
     for each v in editionFiles(selectorState())

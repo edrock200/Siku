@@ -414,10 +414,17 @@ sub onWatch(event as object)
     end if
     m.epTag.visible = m.epTag.text <> ""
 
-    ' Choose the file: explicit param, the user's last file, the default variant, else the first version.
+    ' Choose the file: explicit param, the user's last file, else what a detail page's Auto shows with
+    ' nothing picked (Edition.brs: the last-played edition, else the first in server order, and in it
+    ' the first file in server order the quality preference allows; Silo Android ecd342310 / #1133
+    ' selectPlaybackVersion), else the first version.
     versions = Arr_or(w.versions)
     fileId = Str_orEmpty(p.fileId)
-    if fileId = "" and w.user_data <> invalid then fileId = Str_orEmpty(w.user_data.last_file_id)
+    fileSource = "param"
+    if fileId = "" and w.user_data <> invalid then
+        fileId = Str_orEmpty(w.user_data.last_file_id)
+        fileSource = "last_file"
+    end if
     if fileId <> "" then
         ok = false
         for each v in versions
@@ -428,17 +435,24 @@ sub onWatch(event as object)
         if not ok then fileId = ""
     end if
     if fileId = "" then
-        for each pv in Arr_or(w.playback_variants)
-            if fileId = "" and not Str_isEmpty(pv.default_file_id) then fileId = Str_orEmpty(pv.default_file_id)
-        end for
+        quality = Settings_quality()
+        st = Edition_resolve(w, "", invalid, quality)
+        if st.version <> invalid then
+            fileId = Str_orEmpty(st.version.file_id)
+            fileSource = "auto edition=" + st.source + " quality=" + quality
+        end if
     end if
-    if fileId = "" and versions.Count() > 0 then fileId = Str_orEmpty(versions[0].file_id)
+    if fileId = "" and versions.Count() > 0 then
+        fileId = Str_orEmpty(versions[0].file_id)
+        fileSource = "first"
+    end if
     if fileId = "" then
         ' One fresh read of the item first (docs/playback-errors.md, 1001).
         if Recovery_rereadInventory() then return
         PlaybackError_show("1001")
         return
     end if
+    if fileSource <> "param" then Diag_log("[siku-playback] start file=" + fileId + " source=" + fileSource)
     m.fileId = fileId
     m.version = invalid
     for each v in versions

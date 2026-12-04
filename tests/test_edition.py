@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Editions and Version Auto within one (Silo Android #899, a port of DetailVersionSelectorTest and
-PlaybackEditionsTest; silo-roku 7bb02a9 follows the same rule): Edition picks the cut, Auto picks
-the best first-part file of that cut for the quality preference, the page opens on the last-played
-edition (last_edition_key, then last_file_id), else by name first (unnamed / standard / default, then
-theatrical, then any other cut; Silo Android #996, silo-roku 3e7ee3a) and among that class the edition
-whose Auto file compares best, and Play sends the shown file unless it is the last-played Auto file."""
+PlaybackEditionsTest): Edition picks the cut, Auto picks a first-part file of that cut for the quality
+preference, and Play sends the shown file unless it is the last-played Auto file. Since Silo Android
+ecd342310 / #1133 and silo-roku cbdaf13 / #128 both trust the server's order: the page opens on the
+last-played edition (last_edition_key, then last_file_id), else the first edition in server order
+(playback_variants, else first appearance in versions), and Auto is the first file in server order the
+preference allows, else the first of the lowest resolution above it, else the first file."""
 import unittest
 
 from brs import check_cases
@@ -54,29 +55,30 @@ class Selection(unittest.TestCase):
     def test_editions_and_history(self):
         unnamed = fv(5, "720p")
         check_cases(self, FILES, [
-            pick("nothing played opens on the preferred cut with its best file", 1),
-            pick("a picked edition keeps Auto inside it, even when another cut is better", 3, edition="extended"),
-            pick("the last-played edition opens with its best file", 3, last_file=3),
-            pick("history picks the cut, the preference picks the file", 1, last_file=2),
+            pick("nothing played opens on the first listed cut", 3),
+            pick("a picked edition keeps Auto inside it", 2, edition="theatrical"),
+            pick("the last-played edition opens with its first allowed file", 3, last_file=3),
+            pick("history picks the cut, server order picks the file", 2, last_file=1),
             pick("a gone last file: its edition key still names the cut", 3, last_file=99, last_key="extended"),
-            pick("the edition key wins over the last file's edition", 1, last_file=3, last_key="theatrical"),
+            pick("the edition key wins over the last file's edition", 2, last_file=3, last_key="theatrical"),
             pick("a key no edition has falls back to the last file", 3, last_file=3, last_key="imax"),
             pick("a present empty key names the unnamed edition", 5, last_file=3, last_key="", files=VERSIONS + [unnamed]),
-            pick("a pin wins", 2, pinned=2),
-            pick("a pin wins over a picked edition", 2, pinned=2, edition="theatrical"),
+            pick("a pin wins", 1, pinned=1),
+            pick("a pin wins over a picked edition", 1, pinned=1, edition="extended"),
             pick("no versions: nothing", None, files=[]),
         ])
 
     def test_sources(self):
         check_cases(self, FILES, [
-            ("best", "EditionT_source", [detail(), "", None, "auto"], "best"),
+            ("server first", "EditionT_source", [detail(), "", None, "auto"], "server_first"),
             ("picked", "EditionT_source", [detail(), "", "extended", "auto"], "picked"),
             ("last edition", "EditionT_source", [detail(last_file=2, last_key="extended"), "", None, "auto"], "last_edition"),
             ("last file", "EditionT_source", [detail(last_file=3), "", None, "auto"], "last_file"),
             ("pinned", "EditionT_source", [detail(), "2", None, "auto"], "pinned"),
+            ("no editions", "EditionT_source", [detail(files=[]), "", None, "auto"], "none"),
         ])
 
-    def test_auto_ranking(self):
+    def test_auto_keeps_server_order(self):
         sdr_big = fv(1, "1080p", size=9000)
         hdr_small = fv(2, "1080p", hdr=True, size=1000)
         sdr_small = fv(3, "1080p", size=1000)
@@ -84,47 +86,40 @@ class Selection(unittest.TestCase):
         above = fv(2, "2160p")
         t720 = fv(4, "720p", "theatrical", "Theatrical")
         check_cases(self, FILES, [
-            pick("HDR breaks a resolution tie", 2, files=[sdr_big, sdr_small, hdr_small]),
-            pick("then the larger file", 1, files=[sdr_small, sdr_big]),
-            pick("then list order", 3, files=[sdr_small, fv(1, "1080p", size=1000)]),
+            pick("HDR does not reorder files of one resolution", 1, files=[sdr_big, sdr_small, hdr_small]),
+            pick("neither does file size", 3, files=[sdr_small, sdr_big]),
+            pick("Auto with no cap plays the first listed file, not the highest", 1, quality="auto", files=[fv(1, "1080p"), fv(2, "2160p")]),
+            pick("a cap skips files above it and keeps the order", 2, quality="1080p", files=[fv(1, "2160p"), fv(2, "1080p"), fv(3, "720p")]),
+            pick("a file under the cap listed first plays before one at it", 3, quality="1080p", files=[fv(1, "2160p"), fv(3, "720p"), fv(2, "1080p")]),
             pick("an unknown resolution is a last resort (capped)", 2, files=[unknown, above], quality="1080p"),
             pick("an unknown resolution is a last resort (auto)", 2, files=[unknown, above], quality="auto"),
-            pick("a resolution the server does not rank is unknown", 1, files=[unknown, fv(3, "1440p")], quality="1080p"),
+            pick("no resolution known: the first file", 1, files=[unknown, fv(3, "1440p")], quality="1080p"),
             pick("no file at the preference: the closest above", 4, edition="theatrical", quality="480p", files=VERSIONS + [t720]),
-            pick("the preference caps Auto", 2, edition="theatrical", quality="720p"),
-            pick("a preference naming no resolution reads as Auto", 1, edition="theatrical", quality="high"),
-            pick("an older compound preference keeps its resolution", 2, edition="theatrical", quality="1080p-high"),
+            pick("the closest above: the first listed of that resolution", 2, quality="1080p",
+                 files=[fv(1, "4320p"), fv(2, "2160p"), fv(3, "2160p", hdr=True)]),
+            pick("a preference naming no resolution reads as Auto", 1, quality="high", files=[fv(1, "2160p"), fv(2, "1080p")]),
+            pick("an older compound preference keeps its resolution", 2, quality="1080p-high", files=[fv(1, "2160p"), fv(2, "1080p")]),
         ])
 
     def test_opening_edition(self):
-        check_cases(self, FILES, [
-            # Name first (unnamed or standard, then theatrical, then any other cut), even over better quality.
-            pick("a standard cut beats a 2160p HDR extended cut", 1, files=[cut(1, "standard", "1080p"), cut(2, "extended", "2160p", hdr=True)]),
-            pick("the unnamed edition before theatrical", 2, files=[cut(1, "theatrical", "1080p"), fv(2, "1080p")]),
-            pick("a standard edition before theatrical", 2, files=[cut(1, "theatrical", "1080p"), cut(2, "standard edition", "1080p")]),
-            pick("theatrical before another cut, never file size", 2, files=[cut(1, "directors_cut", "1080p", size=9000), cut(2, "theatrical", "1080p")]),
-            pick("theatrical 1080p before a 2160p HDR director's cut", 2, files=[cut(1, "directors_cut", "2160p", hdr=True), cut(2, "theatrical", "1080p")]),
-            pick("the unnamed 720p before a 2160p theatrical", 2, files=[cut(1, "theatrical", "2160p"), fv(2, "720p")]),
-            pick("default is the standard class", 2, files=[cut(1, "extended", "2160p"), cut(2, "default", "720p")]),
-            pick("names are trimmed and case-blind", 2, files=[cut(1, "imax", "2160p"), fv(2, "720p", "x", "  STANDARD  ")]),
-            pick("a raw name ending in ' standard' counts", 2, files=[cut(1, "extended", "2160p"), fv(2, "720p", "ed2", "Blu-ray Standard")]),
-            pick("'standardized' is not standard", 1, files=[cut(1, "theatrical", "720p"), cut(2, "standardized", "2160p")]),
-            pick("theatrical anywhere in a name counts", 2, files=[cut(1, "extended", "2160p"), fv(2, "720p", "rt", "Original Theatrical Release")]),
-            pick("history still wins over the name class", 2, last_file=2, files=[cut(1, "standard", "1080p"), cut(2, "extended", "2160p", hdr=True)]),
-            # Among equally named cuts: fit, resolution, HDR, then server order.
-            pick("a cut within the cap beats one only above it", 2, quality="1080p", files=[cut(1, "imax", "2160p"), cut(2, "extended", "720p")]),
-            pick("above the cap, the closer cut wins", 2, quality="480p", files=[cut(1, "imax", "2160p"), cut(2, "extended", "720p")]),
-            pick("same resolution: HDR, never file size", 2, files=[cut(1, "extended", "1080p", size=9000), cut(2, "directors_cut", "1080p", hdr=True)]),
-            pick("a full tie keeps server order", 1, files=[cut(1, "extended", "1080p"), cut(2, "directors_cut", "1080p", size=9000)]),
-            pick("two standard-class cuts compare on quality", 2, files=[fv(1, "1080p"), cut(2, "standard", "2160p")]),
-        ])
+        def variant(key, *files):
+            return {"variant_id": key, "edition_key": key, "parts": [{"part_index": 1, "versions": list(files)}]}
 
-    def test_opening_class(self):
+        c1, c2 = cut(1, "extended", "2160p"), cut(2, "standard", "1080p")
         check_cases(self, FILES, [
-            ("standard class", "EditionT_class", [detail(files=[cut(1, "standard", "1080p"), cut(2, "extended", "2160p")])], ["standard", 1]),
-            ("theatrical class, two cuts", "EditionT_class",
-             [detail(files=[cut(1, "theatrical", "1080p"), cut(2, "theatrical_imax", "2160p"), cut(3, "extended", "2160p")])], ["theatrical", 2]),
-            ("other class", "EditionT_class", [detail(files=[cut(1, "extended", "1080p"), cut(2, "directors_cut", "2160p")])], ["other", 2]),
+            # The first edition in server order, whatever its name or quality (no name classes, no quality comparison).
+            pick("a 2160p HDR extended cut listed first opens before a standard one", 1,
+                 files=[cut(1, "extended", "2160p", hdr=True), cut(2, "standard", "1080p")]),
+            pick("a 720p director's cut listed first opens before a 2160p theatrical", 1,
+                 files=[cut(1, "directors_cut", "720p"), cut(2, "theatrical", "2160p", hdr=True)]),
+            pick("the unnamed edition listed second waits", 1, files=[cut(1, "theatrical", "1080p"), fv(2, "1080p")]),
+            pick("the first edition opens even when its Auto file is above the cap", 1, quality="1080p",
+                 files=[cut(1, "imax", "2160p"), cut(2, "extended", "720p")]),
+            pick("playback_variants give the order over the versions list", 2, files=[c1, c2],
+                 variants=[variant("standard", c2), variant("extended", c1)]),
+            pick("reversed playback_variants open the other cut", 1, files=[c1, c2],
+                 variants=[variant("extended", c1), variant("standard", c2)]),
+            pick("history still wins over server order", 2, last_file=2, files=[c1, c2]),
         ])
 
     def test_parts(self):
@@ -143,7 +138,7 @@ class Selection(unittest.TestCase):
         std = [{"variant_id": "standard", "part_count": 2, "parts": [
             {"part_index": 1, "default_file_id": "10", "versions": [p1]}, {"part_index": 2, "default_file_id": "11", "versions": [p2]}]}]
         check_cases(self, FILES, [
-            pick("last played the first CD: the cut's best file wins", 20, last_file=11, files=files, variants=variants),
+            pick("last played the first CD: the cut's first listed file", 11, last_file=11, files=files, variants=variants),
             pick("stopped in CD2: Resume keeps that part", 12, last_file=12, position=600, files=files, variants=variants),
             ("Start Over plays CD1", "EditionT_firstPart", [files, "12"], "11"),
             ("one Edition row for the cut, offering both presentations' first parts", "EditionT_list", [files, variants],
@@ -151,6 +146,7 @@ class Selection(unittest.TestCase):
             pick("resume stays on a later part", 11, last_file=11, position=600, files=[p1, p2], variants=std),
             pick("also with the unnamed edition picked", 11, last_file=11, position=600, edition="", files=[p1, p2], variants=std),
             pick("no history: part 1", 10, files=[p1, p2], variants=std),
+            pick("Auto never starts on a later part, even listed first", 10, files=[p2, p1], variants=std),
             pick("without variants a later part is still recognised", 11, last_file=11, position=600, files=[p1, p2]),
             pick("without variants Auto starts at part 1 even when part 2 is better", 10,
                  files=[p1, fv(11, "2160p", kind="multipart_movie", part=2)]),
