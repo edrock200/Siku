@@ -9,7 +9,7 @@ import unittest
 
 from brs import check_cases
 
-FILES = ["components/common/EpisodeLabel.brs", "components/common/Content.brs", "components/common/Utils.brs"]
+FILES = ["components/common/EpisodeLabel.brs", "components/common/EpisodeRange.brs", "components/common/Content.brs", "components/common/Utils.brs"]
 DE = {"appLocale": "de", "strings": {"Nov": "Nov.", "Feb": "Feb."}}
 
 

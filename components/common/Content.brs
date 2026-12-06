@@ -331,6 +331,8 @@ end function
 ' labels: the series' episode_labels when the episode does not carry its own.
 function Content_episodeCaptionTitle(ep as object, labels = invalid as dynamic) as string
     code = "S" + Str_padLeft(Int(Num_or(ep.season_number, 0)).ToStr(), 2) + "E" + Str_padLeft(Int(Num_or(ep.episode_number, 0)).ToStr(), 2)
+    last = EpRange_end(ep) ' a multi-episode row: S12E15–E16 (Silo Android #1098)
+    if last >= 0 then code = code + "–E" + Str_padLeft(last.ToStr(), 2)
     title = Str_orEmpty(ep.title).Trim()
     lab = EpLabel_labelsOf(ep, labels)
     if EpLabel_byAirDate(lab) then

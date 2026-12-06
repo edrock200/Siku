@@ -3,6 +3,16 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.28.0
+
+December 6, 2026.
+
+**New**
+- **Multi-episode files show as one episode:** when one file holds several episodes (such as S12E15–E16), your server now lists it once. Its card reads "S12E15–E16" with a "2 episodes" tag, and Play and Resume name the whole range. Its page has a tab for each episode, E15 and E16, when their descriptions differ: press Up from the buttons and move between the tabs to read each one. An episode that is part of such a file (opened from search, for example) shows "Part of S12·E15–E16 · …", which opens the file's page, and Up Next and returning from the player land on that file's card.
+
+**Fixed**
+- **The audio track you picked plays more often on files played as is:** when Roku lists fewer audio tracks than the file has (it leaves out ones it cannot play), Siku now finds the track your server chose by its language instead of its position, so a Korean film on an English TV no longer starts in the wrong language. Track languages written as three letters (such as "ben" for Bengali) now match the server's two-letter ones, so more of your track picks in the player are remembered.
+
 ## v0.27.0
 
 December 4, 2026.

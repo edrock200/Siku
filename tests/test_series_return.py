@@ -7,7 +7,7 @@ import unittest
 
 from brs import check_cases
 
-FILES = ["components/common/SeriesReturn.brs", "components/common/Utils.brs"]
+FILES = ["components/common/SeriesReturn.brs", "components/common/EpisodeRange.brs", "components/common/Utils.brs"]
 
 SESSION = {"serverUrl": "http://silo.example:8097", "serverId": "srv", "profileId": "p1",
            "user": {"id": "u1"}, "accessToken": "acc"}

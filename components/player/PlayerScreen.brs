@@ -3842,8 +3842,17 @@ sub applyPlannedAudioTrack()
     if LCase(Str_orEmpty(m.plan.delivery)) <> "original_http" then return
     if m.plan.selected_tracks = invalid or m.plan.selected_tracks.audio = invalid then return
     idx = Int(Num_or(m.plan.selected_tracks.audio.index, -1))
-    if idx < 0 or idx >= tracks.Count() then return
-    if Str_orEmpty(m.video.audioTrack) <> Str_orEmpty(tracks[idx].Track) then m.video.audioTrack = tracks[idx].Track
+    if idx < 0 then return
+    ' Roku may list fewer tracks than the file has (ones it cannot decode): match by position when the
+    ' lists agree, else by a language only that track has (SeriesChoice_rokuAudioIndex).
+    at = SeriesChoice_rokuAudioIndex(serverAudioTracks(), tracks, idx)
+    if at < 0 and serverAudioTracks().Count() = 0 and idx < tracks.Count() then at = idx
+    if at < 0 then
+        Diag_log("[siku-playback] planned audio track " + idx.ToStr() + " not found among the Roku's " + tracks.Count().ToStr() + " track(s); leaving the Roku's pick")
+        return
+    end if
+    if at <> idx then Diag_log("[siku-playback] planned audio track " + idx.ToStr() + " matched by language to Roku track " + at.ToStr())
+    if Str_orEmpty(m.video.audioTrack) <> Str_orEmpty(tracks[at].Track) then m.video.audioTrack = tracks[at].Track
 end sub
 
 ' ---------- Server-side audio tracks ----------

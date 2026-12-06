@@ -6,7 +6,7 @@ import unittest
 
 from brs import check_cases
 
-FILES = ["components/common/Content.brs", "components/common/EpisodeLabel.brs", "components/common/Utils.brs"]
+FILES = ["components/common/Content.brs", "components/common/EpisodeLabel.brs", "components/common/EpisodeRange.brs", "components/common/Utils.brs"]
 
 
 def item(t, title, series):

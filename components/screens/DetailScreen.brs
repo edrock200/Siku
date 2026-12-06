@@ -23,6 +23,14 @@ sub init()
     m.overview = m.top.findNode("overview")
     m.facts = m.top.findNode("facts")
     m.aiMarker = m.top.findNode("aiMarker")
+    m.partsRow = m.top.findNode("partsRow")
+    m.partChips = []
+    m.parts = []
+    m.partIndex = 0
+    m.partsFocused = false
+    m.partOfId = ""
+    m.rangeLine = ""
+    m.rangeLineFor = ""
     m.actions = m.top.findNode("actions")
     m.playBtn = m.top.findNode("playBtn")
     m.startOverBtn = m.top.findNode("startOverBtn")
@@ -631,6 +639,7 @@ sub renderHero()
     m.overview.text = heroOverviewText(it)
     m.overview.visible = m.overview.text <> ""
     m.aiMarker.visible = m.overview.visible and overviewMachineTranslated(it)
+    if t = "episode" then applyEpisodePart()
 
     factParts = []
     cast = Arr_or(it.cast)
@@ -713,6 +722,10 @@ sub layoutHero()
     if m.aiMarker.visible then
         m.aiMarker.translation = [x, y - 8]
         y = y + 30 + gap - 8
+    end if
+    if m.partsRow.visible then
+        m.partsRow.translation = [x, y]
+        y = y + 44 + gap
     end if
     if m.facts.visible then
         m.facts.translation = [x, y]
@@ -801,9 +814,16 @@ sub updatePrimary()
             ' A sports series (episode_labels "air_date", Silo Android #1035) reads "Play Nov 20, 2026";
             ' resuming reads a plain "Resume" ("Resume {0}" names a time, not a date).
             dated = EpLabel_airDate(EpLabel_labelsOf(ep, seriesEpisodeLabels()), ep.air_date)
+            last = EpRange_end(ep)
             if dated <> "" then
                 label = TxF("Play {0}", [dated])
                 if resume > 0 then label = Tx("Resume")
+            else if last >= 0 then
+                ' A multi-episode video names its whole range, on a season page too (Silo Android #1098).
+                code = TxF("S{0}·E{1}–E{2}", [sn, en, last.ToStr()])
+                label = TxF("Play {0}", [code])
+                if resume > 0 then label = TxF("Resume {0}", [code])
+                dated = code ' grows the pill like a date
             else if t = "series" then
                 label = TxF("Play S{0}:E{1}", [sn, en])
                 if resume > 0 then label = TxF("Resume S{0}:E{1}", [sn, en])
@@ -1437,6 +1457,7 @@ end function
 
 sub focusZone(i as integer, loaded = false as boolean)
     if m.zones.Count() = 0 then return
+    m.partsFocused = false
     if i < 0 then i = 0
     if i >= m.zones.Count() then i = m.zones.Count() - 1
     changed = i <> m.zoneIndex
@@ -1661,9 +1682,10 @@ sub onEpisodes(event as object)
             end for
         end if
         if found = invalid then
-            for each ep in m.episodes
-                if Str_orEmpty(ep.content_id) = playId then found = ep
-            end for
+            ' The row for play_content_id: its own, else the multi-episode row whose video folds it.
+            at = EpRange_rowIndex(m.episodes, playId)
+            if at >= 0 then found = m.episodes[at]
+            if at >= 0 and Str_orEmpty(found.content_id) <> playId then Diag_log("[siku-detail] next-up episode is folded into row=" + Str_orEmpty(found.content_id))
         end if
         if found = invalid then
             ' Fall back to the first unwatched episode, else the first one.
@@ -1683,6 +1705,12 @@ sub onEpisodes(event as object)
         end if
     end if
 
+    ' The rail marks the current episode's row, or the multi-episode row whose video plays it.
+    markId = m.currentEpisodeId
+    markAt = EpRange_rowIndex(m.episodes, markId)
+    if markAt >= 0 then markId = Str_orEmpty(m.episodes[markAt].content_id)
+    if m.itemType = "episode" then renderEpisodeParts()
+
     root = CreateObject("roSGNode", "ContentNode")
     row = root.createChild("ContentNode")
     focusIdx = 0
@@ -1692,14 +1720,18 @@ sub onEpisodes(event as object)
         node = Content_cardNode(ep, "landscape")
         node.cardInsetY = m.episodeRailGeo.insetY ' headroom for the lifted still (layoutEpisodeRail)
         node.title = Content_episodeCaptionTitle(ep, seriesEpisodeLabels())
-        node.description = Content_episodeCaptionMeta(airDateText(ep.air_date), toInt(ep.runtime)) ' read by the screen reader
+        ' A multi-episode row leads its meta line with "2 episodes" (Silo Android #1098).
+        meta = Content_episodeCaptionMeta(airDateText(ep.air_date), toInt(ep.runtime))
+        span = EpRange_count(ep)
+        if span > 1 then meta = Str_joinDots([TxP("1 episode", "{0} episodes", span), meta])
+        node.description = meta ' read by the screen reader
         node.addFields({
             eyebrow: ""
-            meta: Content_episodeCaptionMeta(airDateText(ep.air_date), toInt(ep.runtime))
+            meta: meta
             synopsis: episodeSynopsis(ep)
             aiTranslated: false
             aiTranslating: false
-            isCurrent: Str_orEmpty(ep.content_id) = m.currentEpisodeId
+            isCurrent: Str_orEmpty(ep.content_id) = markId
         })
         node.setFields(episodeTranslationFields(ep))
         if node.isCurrent then focusIdx = i
@@ -2947,6 +2979,11 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     z = zoneName()
+    if m.partsFocused then return onPartsKey(key)
+    if key = "up" and z = "actions" and m.partsRow.visible and m.partChips.Count() > 0 then
+        focusParts()
+        return true
+    end if
     if key = "down" then
         if m.zoneIndex < m.zones.Count() - 1 then focusZone(m.zoneIndex + 1)
         return true
@@ -2987,3 +3024,133 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+' ---------- Multi-episode videos (Silo Android #1098, adapted from silo-roku 4a3b767; EpisodeRange.brs) ----------
+' An episode page whose own row's video plays several episodes names the range on its episode line
+' with the count, and, when the episodes' descriptions differ, offers a tab per episode under the
+' description (Up from the actions; focus selects: the tab's title and description show). A later
+' episode of such a video (it has no row: opened from search or a link) shows "Part of {code} ·
+' {title}" there instead; OK opens the row's page.
+
+sub renderEpisodeParts()
+    m.partsRow.removeChildrenIndex(m.partsRow.getChildCount(), 0)
+    m.partChips = []
+    m.parts = []
+    m.partOfId = ""
+    m.rangeLine = ""
+    id = Str_orEmpty(m.item.content_id)
+    if m.rangeLineFor <> id then m.partIndex = 0
+    m.rangeLineFor = id
+    own = invalid
+    for each ep in m.episodes
+        if ep <> invalid and Str_orEmpty(ep.content_id) = id then own = ep
+    end for
+    if own <> invalid and EpRange_end(own) >= 0 then
+        last = EpRange_end(own)
+        n = EpRange_count(own)
+        m.rangeLine = Str_joinDots([EpLabel_code(own.season_number, own.episode_number, "short", last), Str_orEmpty(m.item.title), TxP("1 episode", "{0} episodes", n)])
+        parts = EpRange_parts(own)
+        tabs = EpRange_partsDiffer(parts)
+        if tabs then
+            m.parts = parts
+            if m.partIndex >= parts.Count() then m.partIndex = 0
+            x = 0
+            for i = 0 to parts.Count() - 1
+                chip = m.partsRow.createChild("DetailChip")
+                chip.height = 44
+                chip.padX = 20
+                chip.fontSize = 22
+                chip.text = TxF("E{0}", [parts[i].number.ToStr()])
+                chip.translation = [x, 0]
+                x = x + chip.width + 12
+                m.partChips.Push(chip)
+            end for
+        else
+            m.partIndex = 0
+        end if
+        Diag_log("[siku-detail] episode range episodes=" + n.ToStr() + " tabs=" + LCase(tabs.ToStr()))
+    else
+        m.partIndex = 0
+        at = EpRange_anchorIndex(m.episodes, id)
+        if at >= 0 then
+            row = m.episodes[at]
+            code = TxF("S{0}·E{1}–E{2}", [Str_orEmpty(row.season_number), Str_orEmpty(row.episode_number), EpRange_end(row).ToStr()])
+            chip = m.partsRow.createChild("DetailChip")
+            chip.height = 44
+            chip.padX = 20
+            chip.fontSize = 22
+            chip.text = TxF("Part of {0} · {1}", [code, Str_orEmpty(row.title)])
+            chip.observeField("buttonSelected", "onPartOfSelected")
+            m.partChips.Push(chip)
+            m.partOfId = Str_orEmpty(row.content_id)
+            Diag_log("[siku-detail] episode is part of a multi-episode video row=" + m.partOfId)
+        end if
+    end if
+    m.partsRow.visible = m.partChips.Count() > 0
+    if m.partsFocused and not m.partsRow.visible then focusZone(zoneIndexOf("actions"))
+    applyEpisodePart()
+    layoutHero()
+end sub
+
+' The episode line, description and AI mark for the selected tab (the page's own for the first).
+sub applyEpisodePart()
+    if m.item = invalid or m.rangeLineFor <> Str_orEmpty(m.item.content_id) then return
+    if m.rangeLine <> "" then m.episodeLine.text = m.rangeLine
+    for i = 0 to m.partChips.Count() - 1
+        m.partChips[i].selected = m.parts.Count() > 0 and i = m.partIndex
+    end for
+    if m.parts.Count() > 0 and m.partIndex > 0 and m.partIndex < m.parts.Count() then
+        part = m.parts[m.partIndex]
+        m.episodeLine.text = Str_joinDots([EpLabel_code(m.item.season_number, part.number, "short"), part.title])
+        shown = AA_copy(m.item)
+        shown.overview = part.overview
+        m.overview.text = heroOverviewText(shown)
+        m.aiMarker.visible = m.overview.text <> "" and part.machineTranslated
+    else
+        m.overview.text = heroOverviewText(m.item)
+        m.aiMarker.visible = m.overview.text <> "" and overviewMachineTranslated(m.item)
+    end if
+    m.overview.visible = m.overview.text <> ""
+    m.episodeLine.visible = m.episodeLine.text <> ""
+end sub
+
+sub focusParts()
+    if m.partChips.Count() = 0 then return
+    if m.partIndex >= m.partChips.Count() then m.partIndex = 0
+    m.partsFocused = true
+    m.partChips[m.partIndex].setFocus(true)
+    scrollTo(0)
+end sub
+
+function onPartsKey(key as string) as boolean
+    if key = "down" then
+        focusZone(zoneIndexOf("actions"))
+        return true
+    else if key = "left" or key = "right" then
+        delta = 1
+        if key = "left" then delta = -1
+        ni = m.partIndex + delta
+        if ni >= 0 and ni < m.partChips.Count() then
+            m.partIndex = ni
+            m.partChips[ni].setFocus(true)
+            if m.parts.Count() > 0 then
+                applyEpisodePart()
+                layoutHero()
+                m.partChips[ni].setFocus(true)
+            end if
+        end if
+        return true
+    else if key = "back" then
+        return false
+    else if key = "play" then
+        onPlay()
+        return true
+    end if
+    return true
+end function
+
+sub onPartOfSelected()
+    if m.partOfId = "" then return
+    Diag_log("[siku-detail] part of link opened row=" + m.partOfId)
+    Nav_push("DetailScreen", sameTitleParams({ itemId: m.partOfId, itemType: "episode" }))
+end sub

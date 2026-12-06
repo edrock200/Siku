@@ -95,7 +95,8 @@ function SeriesReturn_indexIn(t as dynamic, episodes as object) as integer
         ep = episodes[i]
         if ep <> invalid and Type(ep) = "roAssociativeArray" and Str_orEmpty(ep.content_id) = id then return i
     end for
-    return -1
+    ' A later episode of a multi-episode video has no row: the row whose video plays it (#1098).
+    return EpRange_anchorIndex(episodes, id)
 end function
 
 ' "2x5" for the console line ("?" for a missing number).

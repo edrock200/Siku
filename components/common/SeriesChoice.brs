@@ -323,7 +323,29 @@ function SeriesChoice_langKey(code as dynamic) as string
     dash = Instr(1, c, "-")
     if dash > 0 then c = Left(c, dash - 1)
     if c = "" or c = "und" then return ""
-    folds = { eng: "en", spa: "es", fre: "fr", fra: "fr", ger: "de", deu: "de", dut: "nl", nld: "nl", jpn: "ja", dan: "da", ita: "it", por: "pt", rus: "ru", chi: "zh", zho: "zh", kor: "ko", swe: "sv", nor: "no", fin: "fi", pol: "pl", ara: "ar", hin: "hi", tur: "tr", cze: "cs", ces: "cs", gre: "el", ell: "el", heb: "he", hun: "hu", tha: "th", vie: "vi", ukr: "uk", rum: "ro", ron: "ro", ind: "id" }
+    ' Every ISO 639-2 code (bibliographic and terminology) Roku may report, to the tag the server
+    ' writes (lang.CompatibleTag: ISO 639-1 where one exists, "fil" for Tagalog); adapted from
+    ' silo-roku f865f45 / #131. "mac" stays quoted: Roku's static analysis reads a bare mac: key as
+    ' the deprecated MAC address field.
+    folds = {
+        aar: "aa", abk: "ab", ave: "ae", afr: "af", aka: "ak", amh: "am", arg: "an", ara: "ar", asm: "as", ava: "av", aym: "ay", aze: "az",
+        bak: "ba", bel: "be", bul: "bg", bih: "bh", bis: "bi", bam: "bm", ben: "bn", bod: "bo", tib: "bo", bre: "br", bos: "bs", cat: "ca",
+        che: "ce", cha: "ch", cos: "co", cre: "cr", ces: "cs", cze: "cs", chu: "cu", chv: "cv", cym: "cy", wel: "cy", dan: "da", deu: "de",
+        ger: "de", div: "dv", dzo: "dz", ewe: "ee", ell: "el", gre: "el", eng: "en", epo: "eo", spa: "es", est: "et", baq: "eu", eus: "eu",
+        fas: "fa", per: "fa", ful: "ff", fin: "fi", tgl: "fil", fij: "fj", fao: "fo", fra: "fr", fre: "fr", fry: "fy", gle: "ga", gla: "gd",
+        glg: "gl", grn: "gn", guj: "gu", glv: "gv", hau: "ha", heb: "he", hin: "hi", hmo: "ho", hrv: "hr", hat: "ht", hun: "hu", arm: "hy",
+        hye: "hy", her: "hz", ina: "ia", ind: "id", ile: "ie", ibo: "ig", iii: "ii", ipk: "ik", ido: "io", ice: "is", isl: "is", ita: "it",
+        iku: "iu", jpn: "ja", jav: "jv", geo: "ka", kat: "ka", kon: "kg", kik: "ki", kua: "kj", kaz: "kk", kal: "kl", khm: "km", kan: "kn",
+        kor: "ko", kau: "kr", kas: "ks", kur: "ku", kom: "kv", cor: "kw", kir: "ky", lat: "la", ltz: "lb", lug: "lg", lim: "li", lin: "ln",
+        lao: "lo", lit: "lt", lub: "lu", lav: "lv", mlg: "mg", mah: "mh", mao: "mi", mri: "mi", "mac": "mk", mkd: "mk", mal: "ml", mon: "mn",
+        mar: "mr", may: "ms", msa: "ms", mlt: "mt", bur: "my", mya: "my", nau: "na", nob: "nb", nde: "nd", nep: "ne", ndo: "ng", dut: "nl",
+        nld: "nl", nno: "nn", nor: "no", nbl: "nr", nav: "nv", nya: "ny", oci: "oc", oji: "oj", orm: "om", ori: "or", oss: "os", pan: "pa",
+        pli: "pi", pol: "pl", pus: "ps", por: "pt", que: "qu", roh: "rm", run: "rn", ron: "ro", rum: "ro", rus: "ru", kin: "rw", san: "sa",
+        srd: "sc", snd: "sd", sme: "se", sag: "sg", sin: "si", slk: "sk", slo: "sk", slv: "sl", smo: "sm", sna: "sn", som: "so", alb: "sq",
+        sqi: "sq", srp: "sr", ssw: "ss", sot: "st", sun: "su", swe: "sv", swa: "sw", tam: "ta", tel: "te", tgk: "tg", tha: "th", tir: "ti",
+        tuk: "tk", tsn: "tn", ton: "to", tur: "tr", tso: "ts", tat: "tt", twi: "tw", tah: "ty", uig: "ug", ukr: "uk", urd: "ur", uzb: "uz",
+        ven: "ve", vie: "vi", vol: "vo", wln: "wa", wol: "wo", xho: "xh", yid: "yi", yor: "yo", zha: "za", chi: "zh", zho: "zh", zul: "zu"
+    }
     if folds.DoesExist(c) then return folds[c]
     return c
 end function
@@ -380,4 +402,31 @@ function SeriesChoice_directAudioOrdinal(catalog as object, rokuTracks as object
     got = SeriesChoice_langKey(r.Language)
     if want <> "" and got <> "" and want <> got then return -1
     return idx
+end function
+
+' The Roku track (index in Video.availableAudioTracks) that plays the catalog's audio track idx on a
+' direct-played file: the same position when both lists agree there (SeriesChoice_directAudioOrdinal),
+' else the one Roku track in that track's language when the file has no other track in it (Roku may
+' leave out tracks it cannot decode, so positions drift; adapted from silo-roku d683b00 / #130).
+' -1 when neither identifies it.
+function SeriesChoice_rokuAudioIndex(catalog as object, rokuTracks as object, idx as integer) as integer
+    at = SeriesChoice_directAudioOrdinal(catalog, rokuTracks, idx)
+    if at >= 0 then return at
+    if idx < 0 or idx >= catalog.Count() or catalog[idx] = invalid or Type(catalog[idx]) <> "roAssociativeArray" then return -1
+    lang = SeriesChoice_langKey(catalog[idx].language)
+    if lang = "" then return -1
+    same = 0
+    for each c in catalog
+        if c <> invalid and Type(c) = "roAssociativeArray" and SeriesChoice_langKey(c.language) = lang then same = same + 1
+    end for
+    if same <> 1 then return -1
+    found = -1
+    for i = 0 to rokuTracks.Count() - 1
+        r = rokuTracks[i]
+        if r <> invalid and Type(r) = "roAssociativeArray" and SeriesChoice_langKey(r.Language) = lang then
+            if found >= 0 then return -1
+            found = i
+        end if
+    end for
+    return found
 end function

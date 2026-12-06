@@ -142,6 +142,33 @@ class PlayerSaves(unittest.TestCase):
             ("out of range", f, [cat, [{"Language": "eng"}, {"Language": "spa"}], 2], -1),
         ])
 
+    def test_roku_audio_index(self):
+        # silo-roku d683b00 / #130: the planned track by position, else by a language only it has.
+        f = "SeriesChoice_rokuAudioIndex"
+        cat = [tr("truehd", 8), tr("eac3", 6, lang="kor"), tr("aac", 2, lang="eng")]
+        check_cases(self, FILES, [
+            ("same list: the position", f, [cat, [{"Language": "eng"}, {"Language": "kor"}, {"Language": "eng"}], 1], 1),
+            ("Roku dropped the TrueHD track: Korean by language", f, [cat, [{"Language": "kor"}, {"Language": "eng"}], 1], 0),
+            ("two English tracks in the file: no language match", f, [cat, [{"Language": "kor"}, {"Language": "eng"}], 2], -1),
+            ("ISO 639-2 on the Roku, a 639-1 tag in the file", f, [[tr("aac", 2, lang="bn"), tr("aac", 2, lang="en")], [{"Language": "ben"}], 0], 0),
+            ("no language on the Roku", f, [cat, [{"Language": ""}, {}], 1], -1),
+            ("out of range", f, [cat, [{"Language": "kor"}], 5], -1),
+        ])
+
+    def test_language_folding(self):
+        # silo-roku f865f45 / #131: every ISO 639-2 code to the server's tag.
+        f = "SeriesChoice_langKey"
+        check_cases(self, FILES, [
+            ("Bengali", f, ["ben"], "bn"),
+            ("Lao", f, ["lao"], "lo"),
+            ("Tagalog is fil", f, ["tgl"], "fil"),
+            ("Macedonian (quoted key)", f, ["mac"], "mk"),
+            ("Welsh both spellings", f, ["wel"], "cy"),
+            ("a region tag", f, ["pt-BR"], "pt"),
+            ("an unknown code stays", f, ["xyz"], "xyz"),
+            ("und is none", f, ["und"], ""),
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

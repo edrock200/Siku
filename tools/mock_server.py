@@ -248,6 +248,10 @@ clears one); GET /mock/switch lists them.
   specials=1|flagged             Orbital gets a Specials season of 3 episodes: season 0, listed first as the
                                  server orders seasons (1), or flagged is_specials as season 99 and listed
                                  last (flagged), which the client must still put first (Silo Android #929)
+  multi_episode=1                Orbital S1 lists multi-episode videos (Silo Android #1098): E2's row
+                                 plays E2-E3 (episode_number_end, spanned_episodes; different
+                                 descriptions), E5's plays E5-E7 (one description); E3, E6, E7 have no
+                                 row but keep their pages. The log prints MULTI EPISODE season= rows= folded=
   sports_labels=1                Orbital is labeled by air date as a Sportarr league is (Silo Android #1035):
                                  the series, its season details, every episode card / detail and /watch
                                  carry episode_labels "air_date"; episodes keep their air_date, except S1E5
@@ -806,6 +810,35 @@ def episode(si, s, e):
         "user_state": {"played": cid in STATE["watched"], "is_favorite": False, "in_watchlist": False},
         **({"machine_translated_fields": ["overview"]} if si == 0 and s == 1 and e % 2 == 0 else {}),
     } | episode_artwork_switches(sr, cid, s) | episode_translation_fields(si, s, e) | sports_label_fields(si, s, e)
+
+
+def multi_episode_fold(si, sn, items):
+    """--switch multi_episode=1: Orbital S1 lists two multi-episode videos (Silo Android #1098): E2's row
+    plays E2-E3 (different descriptions: tabs), E5's plays E5-E7 (one description: no tabs); E3, E6 and
+    E7 are not rows of their own but keep their detail pages (a folded episode's "Part of" link)."""
+    if si != 0 or sn != 1 or str(STATE["switches"].get("multi_episode") or "") in ("", "0", "off"):
+        return items
+    spans = {2: [3], 5: [6, 7]}
+    folded = {e for later in spans.values() for e in later}
+    by_number = {it["episode_number"]: it for it in items}
+    out = []
+    for it in items:
+        n = it["episode_number"]
+        if n in folded:
+            continue
+        if n in spans and all(e in by_number for e in spans[n]):
+            it = dict(it)
+            it["episode_number_end"] = spans[n][-1]
+            it["spanned_episodes"] = [{
+                "content_id": by_number[e]["content_id"], "episode_number": e, "title": by_number[e]["title"],
+                "overview": it["overview"] if n == 5 else by_number[e]["overview"],
+                "machine_translated_fields": by_number[e].get("machine_translated_fields", []),
+            } for e in spans[n]]
+        out.append(it)
+    line = "MULTI EPISODE season=%d rows=%d folded=%s" % (sn, len(out), ",".join("E%d" % e for e in sorted(folded)))
+    print(line, flush=True)
+    LOG.append(line)
+    return out
 
 
 def sports_labeled(si):
@@ -3832,6 +3865,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send(200, {"items": [episode(i, sn, e) for e in range(1, 4)]})
                     lib = q.get("library_id", [""])[0]
                     items = [library_scope_apply("episodes", episode(i, sn, e), lib, True) for e in range(1, eps + 1)] if 1 <= sn <= seasons else []
+                    items = multi_episode_fold(i, sn, items)
                     if library_scope_on():
                         line = "LIBRARY SCOPE episodes %s season=%d library_id=%s files=%s" % (s["content_id"], sn, lib or "-",
                                                                                               ",".join(f["file_id"] for it in items[:2] for f in it["files"]) + ",…")

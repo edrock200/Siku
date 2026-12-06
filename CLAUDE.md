@@ -648,6 +648,23 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   opened past a start under 10 s, and `reanchor` once for an early resume (stream origin > 0) opened more than 13 s in
   (`SeekReanchor_lateJoinSeconds`); a reanchor to a target under 10 s skips the 1.5 s hold (`SeekReanchor_holds`) and one to 0 has
   no lead-in. Console: `start check … action=late`. Simulator cannot play: device only.
+- Multi-episode files (Silo Android #1098, silo-roku 4a3b767 / #114; `EpisodeRange.brs` pure, host tests
+  `tests/test_episode_range.py`): a season row with `episode_number_end` > its number AND non-empty `spanned_episodes`
+  ({content_id, episode_number, title, overview, machine_translated_fields}) plays several episodes; either alone is a single
+  episode. `EpLabel_of` / `Content_episodeCaptionTitle` name the range (S12E15–E16, S12 · E15–E16, S12·E15–E16), the series
+  / season Play pill reads `Play {0}` / `Resume {0}` with the catalog's `S{0}·E{1}–E{2}`, the rail meta leads with `N episodes`.
+  An episode page whose own row is a range shows the range and count on its episode line and, when the parts' descriptions
+  differ, DetailChip tabs (`partsRow`, a pseudo-zone above the actions: Up from the actions, Left/Right selects, Down back);
+  a folded episode (no row) shows one `Part of {0} · {1}` chip whose OK opens the row's page, and the rail marks that row.
+  Up Next (`EpRange_rowIndex`) and `SeriesReturn_indexIn` resolve a folded id to its row. Console: `[siku-detail] episode
+  range episodes=<n> tabs=true|false`, `episode is part of a multi-episode video row=`, `part of link opened row=`,
+  `next-up episode is folded into row=`. Mock `--switch multi_episode=1` (Orbital S1: E2–E3 with different descriptions,
+  E5–E7 with one; log `MULTI EPISODE`). Direct play's planned audio track (`applyPlannedAudioTrack`) goes through
+  `SeriesChoice_rokuAudioIndex`: the position when both lists agree there, else the one Roku track in a language only that
+  catalog track has (silo-roku d683b00); `SeriesChoice_langKey` folds every ISO 639-2 code (silo-roku f865f45; `"mac"` stays
+  quoted for static analysis). `[siku-playback] planned audio track <n> matched by language to Roku track <m>` / `… not found
+  among the Roku's N track(s); leaving the Roku's pick`. silo-roku 88d675f (Roku's "Dolby Digital" format names) does not
+  apply: Siku never matches Roku's own overlay picks by codec.
 - When a user report says "video but no sound", "direct play refused" or "fails at once", read
   the `[siku-playback]` line before touching code; the skill's error table maps each to a cause.
 

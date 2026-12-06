@@ -55,19 +55,30 @@ end function
 '   "spaced" S2 E8     (Home marquee meta line)
 '   "dotted" S2·E8     (player eyebrow, Info pane, Up Next)
 ' "" when both numbers are missing; one missing number leaves its half out.
-function EpLabel_code(season as dynamic, episode as dynamic, style = "tag" as string) as string
-    if style = "tag" then return Content_seasonEpisode(season, episode)
+' With `last` (a multi-episode video's last episode, EpisodeRange.brs) the code names the range:
+' S01E04–E05, S2 · E4–E5, S2 E4–E5, S2·E4–E5 (Silo Android #1098, catalog.episodeRangeTag /
+' detail.episodeRangeCode); -1 or a missing episode leaves the single code.
+function EpLabel_code(season as dynamic, episode as dynamic, style = "tag" as string, last = -1 as integer) as string
+    tail = ""
+    if last >= 0 and episode <> invalid then
+        if style = "tag" then
+            tail = "–E" + Str_padLeft(last.ToStr(), 2)
+        else
+            tail = "–E" + last.ToStr()
+        end if
+    end if
+    if style = "tag" then return Content_seasonEpisode(season, episode) + tail
     s = Content_seShort(season, episode)
-    if style = "spaced" then return s.Replace(" · ", " ")
-    if style = "dotted" then return s.Replace(" · ", "·")
-    return s
+    if style = "spaced" then s = s.Replace(" · ", " ")
+    if style = "dotted" then s = s.Replace(" · ", "·")
+    return s + tail
 end function
 
 ' The episode's air date for a date-labeled series, else its code in `style`.
-function EpLabel_text(season as dynamic, episode as dynamic, labels as dynamic, airDate as dynamic, style = "tag" as string) as string
+function EpLabel_text(season as dynamic, episode as dynamic, labels as dynamic, airDate as dynamic, style = "tag" as string, last = -1 as integer) as string
     d = EpLabel_airDate(labels, airDate)
     if d <> "" then return d
-    return EpLabel_code(season, episode, style)
+    return EpLabel_code(season, episode, style, last)
 end function
 
 ' The series' episode_labels for an item: its own (cards, item detail and /watch carry them), else
@@ -77,8 +88,9 @@ function EpLabel_labelsOf(item as dynamic, fallback = invalid as dynamic) as dyn
     return fallback
 end function
 
-' EpLabel_text for an episode card or detail (season_number, episode_number, episode_labels, air_date).
+' EpLabel_text for an episode card or detail (season_number, episode_number, episode_labels, air_date),
+' naming the range when the item is a multi-episode row (episode_number_end + spanned_episodes).
 function EpLabel_of(item as dynamic, style = "tag" as string, fallbackLabels = invalid as dynamic) as string
     if item = invalid or Type(item) <> "roAssociativeArray" then return ""
-    return EpLabel_text(item.season_number, item.episode_number, EpLabel_labelsOf(item, fallbackLabels), item.air_date, style)
+    return EpLabel_text(item.season_number, item.episode_number, EpLabel_labelsOf(item, fallbackLabels), item.air_date, style, EpRange_end(item))
 end function

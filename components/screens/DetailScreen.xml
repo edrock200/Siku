@@ -77,6 +77,8 @@
             <Font role="font" uri="pkg:/fonts/Inter-regular.otf" size="24" />
           </Label>
         </Group>
+        <!-- A multi-episode video's episode tabs (E15, E16), or a folded episode's "Part of …" link (Silo Android #1098). -->
+        <Group id="partsRow" visible="false" />
         <Label id="facts" width="1080" maxLines="1" color="0xEDEDEDE0" visible="false">
           <Font role="font" uri="pkg:/fonts/Inter-medium.otf" size="24" />
         </Label>
