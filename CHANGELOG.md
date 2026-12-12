@@ -3,6 +3,13 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.29.0
+
+December 12, 2026.
+
+**New**
+- **Farm pictures for profiles:** when your Silo server offers them, New Profile and Edit Profile show Silo's farm pictures above the name: animals, farmers, harvest, buildings and machines. Pick a category, press Down to the pictures and OK to choose one (a check marks it); OK again clears it. A new profile without a picture still shows its initial. Servers without the pictures keep the form as it was.
+
 ## v0.28.0
 
 December 6, 2026.

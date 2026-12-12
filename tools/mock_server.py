@@ -343,6 +343,10 @@ clears one); GET /mock/switch lists them.
                                  access-policy revision: verify-pin then issues ptok-<revision> and the token
                                  the picker's manage mode holds goes stale (403 profile_verification_required),
                                  as on a real server. Without it every token is ptok-1.
+  farm_avatars=1                 the profile list says farm_avatars_supported (Silo Android #1204, silo-roku #154):
+                                 New / Edit Profile offer the farm pictures, served at /profile-avatars/farm-<id>.png
+                                 (log FARM AVATAR <id>); POST and PATCH keep avatar "preset:farm-<id>" (or "" to
+                                 clear) and answer it with its avatar_url. PROFILE CREATE / UPDATE log avatar=.
   profile_write=fail             PATCH and DELETE /api/v2/profiles/{id} answer 500 (after the primary check).
                                  Both act as the primary profile like POST; PATCH 409s a taken name, DELETE
                                  409s the primary (primary_profile_protected) and 404s once gone. A PIN set
@@ -3186,6 +3190,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, make_image(kind, name.rsplit(".", 1)[0]), "image/png" if kind == "logo" else "image/jpeg")
         if p.startswith("/mock-media/"):
             return self.send(404)
+        mfarm = re.match(r"^/profile-avatars/farm-([a-z]+)\.png$", p)
+        if mfarm and method == "GET":
+            # Silo hosts the farm pictures as public PNGs; the mock draws a stand-in.
+            print("FARM AVATAR %s" % mfarm.group(1), flush=True)
+            return self.send(200, make_image("avatar", "farm_" + mfarm.group(1)), "image/jpeg")
         # Uploaded card overlay images: a public, immutable read (no credentials), as on the server.
         if p.startswith("/api/v2/overlay-images/") and method == "GET":
             ref = p.rsplit("/", 1)[1]
@@ -3496,6 +3505,8 @@ class Handler(BaseHTTPRequestHandler):
             limit = max_profiles_switch()
             if limit is not None:
                 body["max_profiles"] = limit
+            if STATE["switches"].get("farm_avatars") in ("1", 1, True, "true"):
+                body["farm_avatars_supported"] = True
             return self.send(200, body)
         m = re.match(r"^/api/v2/profiles/([^/]+)/verify-pin$", p)
         if m:
@@ -4917,6 +4928,8 @@ def update_profile(h, pid, b):
         fields.append("rating")
     if "library_restrictions_enabled" in b:
         fields.append("libraries")
+    if "avatar" in b:
+        fields.append("avatar=clear" if not b["avatar"] else "avatar=" + str(b["avatar"]))
 
     def log(answer):
         line = "PROFILE UPDATE id=%s as=%s token=%s fields=%s answer=%s" % (
@@ -4959,6 +4972,8 @@ def update_profile(h, pid, b):
             log(422)
             return h.problem(422, "validation_failed", "The primary profile can't be limited to some libraries")
         edit["library_restrictions_enabled"] = bool(b["library_restrictions_enabled"])
+    if "avatar" in b:
+        edit.update(farm_avatar_fields(b["avatar"]))
     STATE.setdefault("profile_edits", {}).setdefault(uid, {}).setdefault(pid, {}).update(edit)
     if any(k in b for k in ("pin", "is_child", "max_content_rating", "library_restrictions_enabled")):
         STATE["policy_rev"] = STATE.setdefault("policy_rev", 1) + 1
@@ -4997,6 +5012,13 @@ def delete_profile(h, pid):
     return h.send(204)
 
 
+def farm_avatar_fields(ref):
+    """The stored avatar ref and the avatar_url the server answers for it ("" clears both)."""
+    ref = str(ref or "")
+    m = re.match(r"^preset:farm-([a-z]+)$", ref)
+    return {"avatar": ref, "avatar_url": "/profile-avatars/farm-%s.png" % m.group(1) if m else ""}
+
+
 def create_profile(h, b):
     """POST /api/v2/profiles as the household's primary profile (X-Profile-Id, and X-Profile-Token
     when it has a PIN). 403 profile_verification_required otherwise, 409 at max_profiles or for a
@@ -5009,9 +5031,9 @@ def create_profile(h, b):
     name = str((b or {}).get("name") or "").strip()
 
     def log(answer):
-        line = "PROFILE CREATE as=%s token=%s child=%s pin=%s answer=%s" % (
+        line = "PROFILE CREATE as=%s token=%s child=%s pin=%s avatar=%s answer=%s" % (
             as_id or "-", "yes" if token else "no", "yes" if (b or {}).get("is_child") else "no",
-            "yes" if (b or {}).get("pin") else "no", answer)
+            "yes" if (b or {}).get("pin") else "no", (b or {}).get("avatar") or "-", answer)
         print(line, flush=True)
         LOG.append(line)
 
@@ -5030,6 +5052,8 @@ def create_profile(h, b):
         return h.problem(409, "conflict", "A profile with that name already exists.")
     made = {"id": "p-new-%d" % (len(items) + 1), "name": name, "avatar_url": "",
             "has_pin": bool((b or {}).get("pin")), "is_primary": False, "is_child": bool((b or {}).get("is_child"))}
+    if (b or {}).get("avatar"):
+        made.update(farm_avatar_fields(b["avatar"]))
     STATE.setdefault("created_profiles", {}).setdefault(user["id"], []).append(made)
     log(201)
     return h.send(201, made)

@@ -13,6 +13,12 @@ sub init()
     m.buttonsGroup = m.top.findNode("buttons")
     m.createButton = m.top.findNode("createButton")
     m.cancelButton = m.top.findNode("cancelButton")
+    m.title = m.top.findNode("title")
+    m.subtitle = m.top.findNode("subtitle")
+    m.fields = m.top.findNode("fields")
+    m.avatarPicker = m.top.findNode("avatarPicker")
+    m.avatarPicker.observeField("exitDir", "onAvatarExit")
+    m.farm = false          ' the server hosts the farm pictures (farm_avatars_supported)
     ' AuthTextField's placeholders are not translated with the layout.
     m.nameField.placeholder = Tx("Profile name")
     m.pinField.placeholder = Tx("PIN (optional)")
@@ -34,7 +40,7 @@ sub init()
     m.manager = invalid
     m.pinDialog = invalid
     m.state = "loading"     ' loading | form | sending | done
-    m.focusKey = "name"     ' name | pin | child | create | cancel
+    m.focusKey = "name"     ' avatar | name | pin | child | create | cancel
     m.active = false
     renderChild()
     layoutButtons()
@@ -74,6 +80,7 @@ sub onProfiles(event as object)
         return
     end if
     m.primary = p
+    showAvatars(FarmAv_supported(resp.data))
     params = m.top.params
     if params <> invalid and Type(params.manager) = "roAssociativeArray" then
         m.fromPicker = true
@@ -156,6 +163,33 @@ sub showForm()
     applyFocus()
 end sub
 
+' The farm pictures above the fields (Silo Android #1204): the title moves up and the fields down
+' to make room. Without them the form keeps its layout.
+sub showAvatars(on as boolean)
+    m.farm = on
+    m.avatarPicker.visible = on
+    if on then
+        m.avatarPicker.serverUrl = Str_orEmpty(m.global.session.serverUrl)
+        m.title.translation = [0, 110]
+        m.subtitle.translation = [0, 188]
+        m.fields.translation = [0, 130]
+    else
+        m.title.translation = [0, 150]
+        m.subtitle.translation = [0, 228]
+        m.fields.translation = [0, 0]
+    end if
+    Diag_log("[siku-profiles] add profile: farm avatars " + Session_boolWord(on))
+end sub
+
+' Down from the picker reaches Name; Up stays on its pills (nothing above them).
+sub onAvatarExit()
+    if m.state <> "form" then return
+    if m.avatarPicker.exitDir = "down" then
+        m.focusKey = "name"
+        applyFocus()
+    end if
+end sub
+
 sub renderChild()
     state = Tx("Off")
     if m.child then state = Tx("On")
@@ -205,8 +239,13 @@ sub onCreate()
     headers = { "X-Profile-Id": Str_orEmpty(m.primary.id) }
     if m.primaryToken <> "" then headers["X-Profile-Token"] = m.primaryToken
     ' Never the name or the PIN in the log.
-    Diag_log("[siku-profiles] add profile: create sent child=" + Session_boolWord(m.child) + " pin=" + Session_boolWord(pin <> ""))
-    Api_call({ method: "POST", path: "/api/v2/profiles", body: Accounts_newProfileBody(name, pin, m.child), profile: false, headers: headers, timeout: 20 }, "onCreated")
+    body = Accounts_newProfileBody(name, pin, m.child)
+    ' A farm picture only when one is picked; otherwise the request leaves avatar out (silo-roku #154).
+    avatar = ""
+    if m.farm then avatar = Str_orEmpty(m.avatarPicker.selected)
+    if avatar <> "" then body["avatar"] = avatar
+    Diag_log("[siku-profiles] add profile: create sent child=" + Session_boolWord(m.child) + " pin=" + Session_boolWord(pin <> "") + " avatar=" + Session_boolWord(avatar <> ""))
+    Api_call({ method: "POST", path: "/api/v2/profiles", body: body, profile: false, headers: headers, timeout: 20 }, "onCreated")
 end sub
 
 sub onCreated(event as object)
@@ -269,6 +308,7 @@ end sub
 ' ---------- Focus and keys ----------
 
 function focusOrder() as object
+    if m.farm then return ["avatar", "name", "pin", "child", "create"]
     return ["name", "pin", "child", "create"]
 end function
 
@@ -277,6 +317,7 @@ function nodeFor(k as string) as object
     if k = "pin" then return m.pinField
     if k = "child" then return m.childButton
     if k = "cancel" then return m.cancelButton
+    if k = "avatar" then return m.avatarPicker
     return m.createButton
 end function
 
@@ -290,6 +331,8 @@ sub applyFocus()
         m.top.setFocus(true)
         return
     end if
+    ' Focus inside the picker stays where it is (focusing its parent would take it off the pills).
+    if m.focusKey = "avatar" and m.avatarPicker.isInFocusChain() then return
     nodeFor(m.focusKey).setFocus(true)
 end sub
 
@@ -302,6 +345,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return false
     end if
     if m.state <> "form" then return true
+    ' The picker moves within itself and reports leaving through exitDir.
+    if m.focusKey = "avatar" then return true
     order = focusOrder()
     k = m.focusKey
     if k = "cancel" then k = "create"
@@ -311,6 +356,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end for
     if key = "up" and idx > 0 then
         m.focusKey = order[idx - 1]
+        ' Up into the picker lands on its pictures (the row just above Name).
+        if m.focusKey = "avatar" then m.avatarPicker.entry = "bottom"
     else if key = "down" and idx < order.Count() - 1 then
         m.focusKey = order[idx + 1]
     else if key = "right" and m.focusKey = "create" then

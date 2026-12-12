@@ -15,6 +15,12 @@ sub init()
     m.saveButton = m.top.findNode("saveButton")
     m.cancelButton = m.top.findNode("cancelButton")
     m.deleteButton = m.top.findNode("deleteButton")
+    m.title = m.top.findNode("title")
+    m.subtitle = m.top.findNode("subtitle")
+    m.fields = m.top.findNode("fields")
+    m.avatarPicker = m.top.findNode("avatarPicker")
+    m.avatarPicker.observeField("exitDir", "onAvatarExit")
+    m.farm = false           ' the server hosts the farm pictures (farm_avatars_supported)
     ' AuthTextField's placeholder is not translated with the layout.
     m.nameField.placeholder = Tx("Profile name")
     m.nameField.a11yLabel = Tx("Name")
@@ -46,7 +52,7 @@ sub init()
     m.confirm = invalid
     m.resultData = {}
     m.state = "loading"      ' loading | form | sending | done
-    m.focusKey = "name"      ' name | pin | removePin | child | save | cancel | delete
+    m.focusKey = "name"      ' avatar | name | pin | removePin | child | save | cancel | delete
     m.active = false
     m.spinner.visible = true
     m.started = false
@@ -118,6 +124,8 @@ sub onProfiles(event as object)
     name = Str_orEmpty(m.loaded.name)
     if m.debugName <> "" then name = m.debugName
     m.nameField.text = name
+    showAvatars(FarmAv_supported(resp.data))
+    m.avatarPicker.selected = Str_orEmpty(m.loaded.avatar)
     m.child = ProfileManage_flag(m.loaded.is_child)
     m.canDelete = ProfileManage_canDelete(m.loaded)
     m.deleteButton.visible = m.canDelete
@@ -153,6 +161,32 @@ sub renderPin()
     m.removePinButton.visible = pinEnabled()
     if not m.removePinButton.visible and m.focusKey = "removePin" then
         m.focusKey = "pin"
+        applyFocus()
+    end if
+end sub
+
+' The farm pictures above the fields (Silo Android #1204): the title moves up and the fields down.
+sub showAvatars(on as boolean)
+    m.farm = on
+    m.avatarPicker.visible = on
+    if on then
+        m.avatarPicker.serverUrl = Str_orEmpty(m.global.session.serverUrl)
+        m.title.translation = [0, 80]
+        m.subtitle.translation = [0, 158]
+        m.fields.translation = [0, 130]
+    else
+        m.title.translation = [0, 120]
+        m.subtitle.translation = [0, 198]
+        m.fields.translation = [0, 0]
+    end if
+    Diag_log("[siku-profiles] edit: farm avatars " + Session_boolWord(on) + " current=" + Session_boolWord(FarmAv_idOf(m.loaded.avatar) <> ""))
+end sub
+
+' Down from the picker reaches Name; Up stays on its pills (nothing above them).
+sub onAvatarExit()
+    if m.state <> "form" then return
+    if m.avatarPicker.exitDir = "down" then
+        m.focusKey = "name"
         applyFocus()
     end if
 end sub
@@ -241,6 +275,11 @@ sub onSave()
     end if
     showError("")
     m.body = ProfileManage_updateBody(m.loaded, name, m.pinMode, m.newPin, m.child)
+    ' The picture only when it changed (TvEditProfileViewModel); "" clears it.
+    if m.farm then
+        avatar = FarmAv_editValue(m.loaded.avatar, Str_orEmpty(m.avatarPicker.selected))
+        if avatar <> invalid then m.body["avatar"] = avatar
+    end if
     m.retried = false
     sendSave()
 end sub
@@ -485,12 +524,14 @@ function nodeFor(k as string) as object
     if k = "child" then return m.childButton
     if k = "cancel" then return m.cancelButton
     if k = "delete" then return m.deleteButton
+    if k = "avatar" then return m.avatarPicker
     return m.saveButton
 end function
 
 ' Rows top to bottom; the second item of a row is reached with Right.
 function focusRows() as object
     rows = [["name"], ["pin", "removePin"], ["child"], ["save", "cancel"]]
+    if m.farm then rows.Unshift(["avatar"])
     if m.canDelete then rows.Push(["delete"])
     return rows
 end function
@@ -508,6 +549,8 @@ sub applyFocus()
     end if
     if m.focusKey = "removePin" and not m.removePinButton.visible then m.focusKey = "pin"
     if m.focusKey = "delete" and not m.canDelete then m.focusKey = "save"
+    ' Focus inside the picker stays where it is (focusing its parent would take it off the pills).
+    if m.focusKey = "avatar" and m.avatarPicker.isInFocusChain() then return
     nodeFor(m.focusKey).setFocus(true)
 end sub
 
@@ -520,6 +563,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return false
     end if
     if m.state <> "form" then return true
+    ' The picker moves within itself and reports leaving through exitDir.
+    if m.focusKey = "avatar" then return true
     rows = focusRows()
     r = 0
     c = 0
@@ -533,6 +578,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end for
     if key = "up" and r > 0 then
         m.focusKey = rows[r - 1][0]
+        ' Up into the picker lands on its pictures (the row just above Name).
+        if m.focusKey = "avatar" then m.avatarPicker.entry = "bottom"
     else if key = "down" and r < rows.Count() - 1 then
         m.focusKey = rows[r + 1][0]
     else if key = "right" and c = 0 and rows[r].Count() > 1 then

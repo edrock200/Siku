@@ -417,6 +417,15 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   pause/play, skip, scrub/hold-seek commit, chapter, skip pill, voice or phone-remote pause/seek (`[siku-playback] still watching
   count reset (viewer)` when it was above 0); intro auto-skip and re-anchors do not.
 - v0.3.0 (two reviews + profile management): `[siku-playback] replan queued|dequeued|answer dropped …` (`PlayerReplanFence.brs`; mock `--switch replan_delay=<s>`, `start_delay=<s>`), `unused session stopped reason=`, `ai live reconnect …` (mock `ai_live=drop`), `try again at N s file=`, `media refused status=N …` (`debugVideoError=auth[:N]`, mock `server_resume=<s>`), HUD panes scroll (mock `chapters=<n>`); `[siku-auth] logout outcome=` (`Api_revoke`, mock `stale_logout=1`), `refresh answer kept for …`; `[siku-accounts] forgot N account(s) on servers no longer saved`; `[siku-audio] stream error N; starting again once`, `part finished early`; `[siku-search] titles page …`, `people search media_scope supported=` (mock `search_hidden=1`, `people_scope=0|fail`); `[siku-profiles] manage mode …`, `edit: save|delete outcome=` (ProfileManage.brs, EditProfileScreen; `debugManage=1`, `debugProfileName=`; mock `policy_revision=1`, `profile_write=fail`, `profiles=<n>`); `[siku-diag] registry write failed key=`.
+- Farm profile pictures (Silo Android #1204, silo-roku #154; `FarmAvatars.brs` pure, host tests `tests/test_farm_avatars.py`,
+  `FarmAvatarPicker` widget): while GET `/api/v2/profiles` lists `farm_avatars_supported: true`, NewProfileScreen and
+  EditProfileScreen show category pills (Animals, Farmers, Harvest, Buildings, Machines) over a strip of pictures read from
+  the session `serverUrl` + `/profile-avatars/farm-<id>.png` (12 shown, the rest hidden as focus moves); OK picks
+  (`avatar: "preset:farm-<id>"`), OK again clears; New Profile leaves `avatar` out without a pick, Edit sends it only when
+  it changed (`""` clears). Edit opens on the current picture's category. Console: `[siku-profiles] add profile: farm
+  avatars true|false`, `edit: farm avatars true|false current=`, `farm avatars category=<id>`, `farm avatar <id>
+  picked=yes|no`, `create sent ... avatar=`, `save sent fields=...,avatar=farm|clear`. Mock: `--switch farm_avatars=1`
+  (log `FARM AVATAR <id>`, `PROFILE CREATE ... avatar=`, `PROFILE UPDATE fields=...,avatar=`).
 - Editions (Silo Android #899 / #1133 ecd342310, silo-roku 7bb02a9 / cbdaf13; `Edition.brs`, host tests `tests/test_edition.py`):
   Edition picks the cut and Version Auto a first-part file of that cut; both trust the server's order. The page opens on
   `last_edition_key`, then the edition of `last_file_id`, else the first edition in server order (`playback_variants`, else first

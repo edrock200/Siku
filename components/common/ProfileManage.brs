@@ -143,6 +143,9 @@ function ProfileManage_describe(body as object) as string
     end if
     if body.DoesExist("max_content_rating") then parts.Push("rating")
     if body.DoesExist("library_restrictions_enabled") then parts.Push("libraries")
+    if body.DoesExist("avatar") then
+        if body["avatar"] = "" then parts.Push("avatar=clear") else parts.Push("avatar=farm")
+    end if
     out = ""
     for i = 0 to parts.Count() - 1
         if i > 0 then out = out + ","

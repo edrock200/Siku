@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Farm avatar picker (Silo Android #1204 TvProfileForm, silo-roku #154 CreateProfileScreen), for
+  New Profile and Edit Profile while the server lists farm_avatars_supported. A row of category
+  pills (Animals, Farmers, Harvest, Buildings, Machines; OK or Left/Right then OK switches) over a
+  strip of that category's pictures, 1920 px wide and centred. Down from a pill goes to the strip,
+  Up from the strip back to the pills. OK on a picture picks it (a check marks it), OK again clears
+  it; changing categories keeps the choice. The strip shows at most 12 pictures and moves with the
+  focus; pictures outside the window are hidden, never clipped (clippingRect drew nothing on some
+  Roku OS versions).
+  Fields:
+    serverUrl   the session's server base (with its path prefix) the pictures are read from
+    selected    the chosen avatar ref ("preset:farm-<id>", "" for none); the picker sets it on OK
+    entry       "top" | "bottom": where focus lands when the picker takes it (pills / strip)
+    exitDir     (out, alwaysNotify) "up" | "down" when the remote moves off the picker
+  Height: pills 0-52, strip 76-180 (rowHeight 180).
+  SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<component name="FarmAvatarPicker" extends="Group">
+  <interface>
+    <field id="serverUrl" type="string" onChange="renderStrip" />
+    <field id="selected" type="string" onChange="onSelectedChanged" />
+    <field id="entry" type="string" value="top" />
+    <field id="exitDir" type="string" alwaysNotify="true" />
+    <field id="rowHeight" type="integer" value="180" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/widgets/FarmAvatarPicker.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/FarmAvatars.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Utils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/A11y.brs" />
+  <children>
+    <Group id="chips" />
+    <Group id="strip" translation="[0, 76]" />
+    <Group id="stripFocus" />
+  </children>
+</component>
