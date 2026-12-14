@@ -3,6 +3,13 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.30.0
+
+December 14, 2026.
+
+**Changed**
+- **Up Next's main button says "Play Next Up":** the button that starts the next episode (or the next pick in a shuffle) now reads "Play Next Up", like Silo's other apps, in every language Siku has. The button widens to fit its label and countdown, so longer translations no longer crowd it. What it does hasn't changed.
+
 ## v0.29.0
 
 December 12, 2026.

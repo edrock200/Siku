@@ -262,7 +262,6 @@
   "Pick one to connect again.": "Valige üks, et uuesti ühenduda.",
   "Picking…": "Valimine…",
   "Play Now": "Esita kohe",
-  "Play Now · {0}": "Esita kohe · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Esitab pealkirja tunnusmuusikat, kui selle leht on avatud ja serveril see on. Kordamine kordab seda, kuni lahkute lehelt. Roku esitab seda teleri helitugevusega.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Selle Roku ja profiili taasesitusvalikud lähevad tagasi serveri vaikeväärtustele.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Taasesitust ei saanud ette valmistada. Kontrollige ühendust serveriga ja proovige uuesti.",
@@ -520,5 +519,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → kiirus  ·  OK esita  ·  Tagasi tühista",
   "↑ More above": "↑ Veel üleval",
   "→ picks values · Back applies": "→ valib väärtusi · Tagasi rakendab",
-  "↓ More below": "↓ Veel all"
+  "↓ More below": "↓ Veel all",
+  "Play Next Up · {0}": "Esita järgmine osa · {0}"
 }

@@ -264,7 +264,6 @@
   "Pick one to connect again.": "Izvēlieties vienu, lai atkal izveidotu savienojumu.",
   "Picking…": "Izvēlas…",
   "Play Now": "Atskaņot tūlīt",
-  "Play Now · {0}": "Atskaņot tūlīt · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Atskaņo nosaukuma tēmas mūziku, kamēr tā lapa ir atvērta, ja serverim tāda ir. Atkārtošana to atkārto, līdz aizejat no lapas. Roku to atskaņo televizora skaļumā.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Šī Roku un profila atskaņošanas izvēles tiek atjaunotas uz servera noklusējuma vērtībām.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Nevarēja sagatavot atskaņošanu. Pārbaudiet savienojumu ar serveri un mēģiniet vēlreiz.",
@@ -532,5 +531,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → ātrums  ·  OK atskaņot  ·  Atpakaļ atcelt",
   "↑ More above": "↑ Vairāk augšā",
   "→ picks values · Back applies": "→ izvēlas vērtības · Atpakaļ lieto",
-  "↓ More below": "↓ Vairāk apakšā"
+  "↓ More below": "↓ Vairāk apakšā",
+  "Play Next Up · {0}": "Atskaņot nākamo epizodi · {0}"
 }

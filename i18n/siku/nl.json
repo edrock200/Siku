@@ -197,7 +197,6 @@
   "Pick one to connect again.": "Kies er een om opnieuw te verbinden.",
   "Picking…": "Kiezen…",
   "Play Now": "Nu afspelen",
-  "Play Now · {0}": "Nu afspelen · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Speel de themamuziek van een titel af zolang de pagina open is, als de server die heeft. Herhalen speelt hem opnieuw tot je de pagina verlaat. Roku speelt hem af op het volume van de tv.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Afspeelkeuzes voor deze Roku en dit profiel gaan terug naar de standaard van de server.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Het afspelen kon niet worden voorbereid. Controleer de verbinding met je server en probeer het opnieuw.",
@@ -412,5 +411,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → snelheid  ·  OK afspelen  ·  Terug annuleren",
   "↑ More above": "↑ Meer hierboven",
   "→ picks values · Back applies": "→ kiest waarden · Terug past toe",
-  "↓ More below": "↓ Meer hieronder"
+  "↓ More below": "↓ Meer hieronder",
+  "Play Next Up · {0}": "Volgende afspelen · {0}"
 }

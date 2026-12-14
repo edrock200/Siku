@@ -200,7 +200,6 @@
   "Pick one to connect again.": "Виберіть один, щоб під’єднатися знову.",
   "Picking…": "Вибір…",
   "Play Now": "Відтворити зараз",
-  "Play Now · {0}": "Відтворити зараз · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Відтворює музичну тему, поки відкрито сторінку, якщо вона є на сервері. «Повтор» повторює її, доки ви не підете зі сторінки. Roku відтворює її з гучністю телевізора.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Параметри відтворення для цього Roku та профілю повернуться до типових значень сервера.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Не вдалося підготувати відтворення. Перевірте з’єднання із сервером і спробуйте ще раз.",
@@ -430,5 +429,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → швидкість  ·  OK відтворити  ·  Назад скасувати",
   "↑ More above": "↑ Ще вище",
   "→ picks values · Back applies": "→ вибір значень · Назад застосовує",
-  "↓ More below": "↓ Ще нижче"
+  "↓ More below": "↓ Ще нижче",
+  "Play Next Up · {0}": "Пуск: наступні епізоди · {0}"
 }

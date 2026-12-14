@@ -196,7 +196,6 @@
   "Pick one to connect again.": "Elige uno para volver a conectarte.",
   "Picking…": "Eligiendo…",
   "Play Now": "Reproducir ahora",
-  "Play Now · {0}": "Reproducir ahora · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Reproduce la música del tema de un título mientras su página está abierta, si el servidor la tiene. Repetir la reproduce hasta que salgas de la página. Roku la reproduce al volumen de la TV.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Las opciones de reproducción de este Roku y perfil vuelven a los valores predeterminados del servidor.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "No se pudo preparar la reproducción. Comprueba la conexión con tu servidor y vuelve a intentarlo.",
@@ -415,5 +414,6 @@
   "Rewind on Resume skips back when you return to a partly watched title. Still Watching Prompt sets how many episodes play in a row before Siku asks whether you're still watching.": "Retroceder al reanudar salta hacia atrás cuando vuelves a un título visto en parte. Aviso de “¿Sigues viendo?” define cuántos episodios se reproducen seguidos antes de que Siku pregunte si sigues viendo.",
   "{0}–{1} of {2}": "{0}–{1} de {2}",
   "Credits skipped": "Créditos omitidos",
-  "Watch Credits": "Ver créditos"
+  "Watch Credits": "Ver créditos",
+  "Play Next Up · {0}": "Reproducir Próximos · {0}"
 }

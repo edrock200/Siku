@@ -199,7 +199,6 @@
   "Pick one to connect again.": "Odaberite jedan da biste se ponovno povezali.",
   "Picking…": "Odabir…",
   "Play Now": "Reproduciraj sad",
-  "Play Now · {0}": "Reproduciraj sada · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Reproducira tematsku glazbu naslova dok je njegova stranica otvorena, ako je poslužitelj ima. Ponavljanje je reproducira dok ne napustite stranicu. Roku je reproducira glasnoćom televizora.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Odabiri reprodukcije za ovaj Roku i profil vraćaju se na zadane postavke poslužitelja.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Reprodukcija se nije mogla pripremiti. Provjerite vezu s poslužiteljem i pokušajte ponovno.",
@@ -424,5 +423,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → brzina  ·  OK reproduciraj  ·  Natrag odustani",
   "↑ More above": "↑ Još iznad",
   "→ picks values · Back applies": "→ odabire vrijednosti · Natrag primjenjuje",
-  "↓ More below": "↓ Još ispod"
+  "↓ More below": "↓ Još ispod",
+  "Play Next Up · {0}": "Pokreni sljedeću epizodu · {0}"
 }

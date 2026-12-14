@@ -199,7 +199,6 @@
   "Pick one to connect again.": "Wybierz jeden, aby połączyć ponownie.",
   "Picking…": "Wybieranie…",
   "Play Now": "Odtwórz teraz",
-  "Play Now · {0}": "Odtwórz teraz · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Odtwarza muzykę tytułową, gdy strona tytułu jest otwarta, jeśli serwer ją ma. Zapętlanie powtarza ją, dopóki nie opuścisz strony. Roku odtwarza ją z głośnością telewizora.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Ustawienia odtwarzania dla tego Roku i profilu wracają do wartości domyślnych serwera.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Nie udało się przygotować odtwarzania. Sprawdź połączenie z serwerem i spróbuj ponownie.",
@@ -424,5 +423,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → prędkość  ·  OK odtwórz  ·  Wstecz anuluj",
   "↑ More above": "↑ Więcej powyżej",
   "→ picks values · Back applies": "→ wybiera wartości · Wstecz zatwierdza",
-  "↓ More below": "↓ Więcej poniżej"
+  "↓ More below": "↓ Więcej poniżej",
+  "Play Next Up · {0}": "Odtwórz następne odcinki · {0}"
 }

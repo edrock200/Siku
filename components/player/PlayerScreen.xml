@@ -206,7 +206,7 @@
           <Font role="font" uri="pkg:/fonts/Inter-regular.otf" size="26" />
         </Label>
         <!-- Buttons are stacked by layoutUpNextButtons(); hidden ones are skipped. -->
-        <PillButton id="unPlayBtn" text="Play Now" variant="solid" fixedWidth="440" translation="[0, 420]" scaleOnFocus="1.0" />
+        <PillButton id="unPlayBtn" text="Play Next Up" variant="solid" minWidth="440" translation="[0, 420]" scaleOnFocus="1.0" />
         <PillButton id="unPickBtn" text="Pick Another" fixedWidth="440" translation="[0, 514]" scaleOnFocus="1.0" visible="false" />
         <PillButton id="unKeepBtn" text="Keep Watching" fixedWidth="520" translation="[0, 514]" scaleOnFocus="1.0" />
         <PillButton id="unBackBtn" text="Back" fixedWidth="320" translation="[0, 608]" scaleOnFocus="1.0" />

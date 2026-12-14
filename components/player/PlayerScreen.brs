@@ -1405,7 +1405,7 @@ sub onFinished()
         if m.endedEarly = true then
             if not m.upNext.visible then showUpNext(true) else renderUpNext()
             cancelUpNextCountdown()
-            m.unPlayBtn.text = Tx("Play Now")
+            m.unPlayBtn.text = Tx("Play Next Up")
             return
         end if
         if m.upNext.visible and m.countdownToEnd and m.countdown >= 0 then
@@ -2320,7 +2320,7 @@ sub advanceShuffle()
     if m.shuffleAdvancing or m.shufflePicking then return
     m.shuffleAdvancing = true
     cancelUpNextCountdown()
-    m.unPlayBtn.text = Tx("Play Now")
+    m.unPlayBtn.text = Tx("Play Next Up")
     Api_send("POST", shufflePath() + "/advance", { from_content_id: m.itemId }, "onShuffleAdvanced", { forItem: m.itemId })
 end sub
 
@@ -2448,7 +2448,7 @@ sub startCountdown()
     m.countdownTimer.control = "stop"
     m.countdownToEnd = not m.finished
     if m.countdownToEnd then m.countdown = upNextSecondsLeft() else m.countdown = 10
-    m.unPlayBtn.text = TxF("Play Now · {0}", [m.countdown])
+    m.unPlayBtn.text = TxF("Play Next Up · {0}", [m.countdown])
     m.countdownTimer.control = "start"
 end sub
 
@@ -2475,7 +2475,7 @@ sub armUpNextCountdown()
     else
         if stillWatchingDue() then m.autoAdvances = 0
         cancelUpNextCountdown()
-        m.unPlayBtn.text = Tx("Play Now")
+        m.unPlayBtn.text = Tx("Play Next Up")
     end if
 end sub
 
@@ -2499,7 +2499,7 @@ sub showUpNext(userRequested = false as boolean)
 
     if userRequested then
         cancelUpNextCountdown()
-        m.unPlayBtn.text = Tx("Play Now")
+        m.unPlayBtn.text = Tx("Play Next Up")
     else
         armUpNextCountdown()
     end if
@@ -2668,7 +2668,7 @@ sub onCountdownTick()
     if m.countdownToEnd then
         ' The time left in the stream; the advance waits for the end (onFinished).
         m.countdown = upNextSecondsLeft()
-        m.unPlayBtn.text = TxF("Play Now · {0}", [m.countdown])
+        m.unPlayBtn.text = TxF("Play Next Up · {0}", [m.countdown])
         return
     end if
     m.countdown = m.countdown - 1
@@ -2679,7 +2679,7 @@ sub onCountdownTick()
         playNext()
         return
     end if
-    m.unPlayBtn.text = TxF("Play Now · {0}", [m.countdown])
+    m.unPlayBtn.text = TxF("Play Next Up · {0}", [m.countdown])
 end sub
 
 sub restoreVideoPane()
@@ -4083,7 +4083,7 @@ function handleUpNextKey(key as string) as boolean
             m.onDeckRow.setFocus(true)
         end if
         cancelUpNextCountdown()
-        m.unPlayBtn.text = Tx("Play Now")
+        m.unPlayBtn.text = Tx("Play Next Up")
     else if key = "up" then
         if m.upNextIndex > 0 then m.upNextIndex = m.upNextIndex - 1
         focusUpNext()

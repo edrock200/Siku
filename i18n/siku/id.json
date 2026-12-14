@@ -263,7 +263,6 @@
   "Pick one to connect again.": "Pilih salah satu untuk terhubung lagi.",
   "Picking…": "Memilih…",
   "Play Now": "Putar sekarang",
-  "Play Now · {0}": "Putar Sekarang · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Putar musik tema judul saat halamannya terbuka, jika server memilikinya. Ulangi memutarnya terus sampai Anda meninggalkan halaman. Roku memutarnya pada volume TV.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Pilihan pemutaran untuk Roku dan profil ini kembali ke nilai cadangan server.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Pemutaran tidak dapat disiapkan. Periksa koneksi ke server Anda dan coba lagi.",
@@ -526,5 +525,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → kecepatan  ·  OK putar  ·  Kembali batal",
   "↑ More above": "↑ Lainnya di atas",
   "→ picks values · Back applies": "→ memilih nilai · Kembali menerapkan",
-  "↓ More below": "↓ Lainnya di bawah"
+  "↓ More below": "↓ Lainnya di bawah",
+  "Play Next Up · {0}": "Putar episode berikutnya · {0}"
 }

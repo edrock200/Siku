@@ -197,7 +197,6 @@
   "Pick one to connect again.": "Tekrar bağlanmak için birini seçin.",
   "Picking…": "Seçiliyor…",
   "Play Now": "Şimdi oynat",
-  "Play Now · {0}": "Şimdi oynat · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Sunucuda varsa, sayfası açıkken bir içeriğin tema müziğini çalar. Döngü, sayfadan çıkana kadar tekrarlar. Roku bunu televizyonun ses düzeyinde çalar.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Bu Roku ve profil için oynatma seçimleri sunucunun varsayılanlarına döner.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Oynatma hazırlanamadı. Sunucunuzla bağlantıyı kontrol edip tekrar deneyin.",
@@ -412,5 +411,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → hız  ·  Tamam oynat  ·  Geri iptal",
   "↑ More above": "↑ Yukarıda daha fazlası",
   "→ picks values · Back applies": "→ değer seçer · Geri uygular",
-  "↓ More below": "↓ Aşağıda daha fazlası"
+  "↓ More below": "↓ Aşağıda daha fazlası",
+  "Play Next Up · {0}": "Sıradaki bölümü oynat · {0}"
 }

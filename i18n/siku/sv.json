@@ -197,7 +197,6 @@
   "Pick one to connect again.": "Välj en för att ansluta igen.",
   "Picking…": "Väljer…",
   "Play Now": "Spela nu",
-  "Play Now · {0}": "Spela nu · {0}",
   "Play a title's theme music while its page is open, when the server has one. Loop repeats it until you leave the page. Roku plays it at the TV's volume.": "Spela en titels temamusik medan dess sida är öppen, när servern har en. Upprepa spelar den tills du lämnar sidan. Roku spelar den på tv:ns volym.",
   "Playback choices for this Roku and profile go back to the server fallback.": "Uppspelningsvalen för den här Roku-enheten och profilen återgår till serverns standard.",
   "Playback couldn't be prepared. Check the connection to your server and try again.": "Det gick inte att förbereda uppspelningen. Kontrollera anslutningen till din server och försök igen.",
@@ -412,5 +411,6 @@
   "← → speed  ·  OK play  ·  Back cancel": "← → hastighet  ·  OK spela  ·  Tillbaka avbryt",
   "↑ More above": "↑ Mer ovanför",
   "→ picks values · Back applies": "→ väljer värden · Tillbaka tillämpar",
-  "↓ More below": "↓ Mer nedanför"
+  "↓ More below": "↓ Mer nedanför",
+  "Play Next Up · {0}": "Spela nästa avsnitt · {0}"
 }
