@@ -24,6 +24,26 @@ class SeekReanchor(unittest.TestCase):
             ("no plan", c, [None], False),
         ])
 
+    def test_complete_playlist(self):
+        """silo-server #5776 / silo-roku #167 (AG-666): a complete copy playlist seeks locally."""
+        whole = {"delivery": "server_remux_hls", "timeline": {"timeline_offset_seconds": 0, "can_seek_anywhere": True}}
+        window = {"delivery": "server_remux_hls", "timeline": {"timeline_offset_seconds": 596, "seek_window_start_seconds": 596,
+                                                              "seek_window_end_seconds": 7200, "can_seek_anywhere": False}}
+        check_cases(self, FILES, [
+            ("can_seek_anywhere true: complete", "SeekReanchor_isComplete", [whole], True),
+            ("both window ends: complete", "SeekReanchor_isComplete", [window], True),
+            ("an older server's copy grows", "SeekReanchor_isComplete", [COPY], False),
+            ("no timeline", "SeekReanchor_isComplete", [{"delivery": "server_remux_hls"}], False),
+            ("a growing copy", "SeekReanchor_isGrowingCopy", [COPY], True),
+            ("a complete copy is not growing", "SeekReanchor_isGrowingCopy", [whole], False),
+            ("a transcode is not a growing copy", "SeekReanchor_isGrowingCopy", [{"delivery": "server_transcode_hls"}], False),
+            ("inside a resume window: local", "SeekReanchor_decide", [window, 703.0, 650.0], ""),
+            ("below a resume window: reanchor", "SeekReanchor_decide", [window, 561.5, 650.0], "outside_window"),
+            ("far ahead on a whole copy: local", "SeekReanchor_decide", [whole, 1239.0, 40.0], ""),
+            # startAction gets the growing flag: a complete copy opened late seeks back locally
+            ("a complete copy opened late seeks back", "SeekReanchor_startAction", [10.0, 0.5, False, False, True], "seek"),
+        ])
+
     def test_lead_position(self):
         c = "SeekReanchor_leadPosition"
         check_cases(self, FILES, [

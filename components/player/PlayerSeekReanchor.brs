@@ -57,6 +57,25 @@ function SeekReanchor_isCopyRemux(plan as dynamic) as boolean
     return Left(LCase(Str_orEmpty(plan.delivery)), 13) = "server_remux_"
 end function
 
+' Whether a copy remux's playlist is complete (silo-server #5776, silo-roku #167 / AG-666): the
+' server reports can_seek_anywhere true, or a seek window with both ends. Roku reads it as a VOD
+' playlist with ENDLIST: it starts at the PlayStart, seeks locally inside it and lands on target
+' (device-tested by Silo on an Ultra, OS 16.0.4, 2026-12-02). An older server, or a copy without a
+' plan, leaves the window end out and sends can_seek_anywhere false: the playlist grows.
+function SeekReanchor_isComplete(plan as dynamic) as boolean
+    if plan = invalid or Type(plan) <> "roAssociativeArray" then return false
+    tl = plan.timeline
+    if tl = invalid or Type(tl) <> "roAssociativeArray" then return false
+    if tl.can_seek_anywhere <> invalid and PlaybackCaps_truthy(tl.can_seek_anywhere) then return true
+    return tl.seek_window_start_seconds <> invalid and tl.seek_window_end_seconds <> invalid
+end function
+
+' A copy remux on a growing playlist: the only kind that needs the lead-in, the hold and the
+' late-start rules below.
+function SeekReanchor_isGrowingCopy(plan as dynamic) as boolean
+    return SeekReanchor_isCopyRemux(plan) and not SeekReanchor_isComplete(plan)
+end function
+
 ' The position a lead-in reanchor asks the server for: the target less the lead, never below 0.
 function SeekReanchor_leadPosition(target as float) as float
     lead = target - SeekReanchor_leadSeconds()
@@ -64,6 +83,8 @@ function SeekReanchor_leadPosition(target as float) as float
     return lead
 end function
 
+' copyRemux is a GROWING copy remux (SeekReanchor_isGrowingCopy): a complete playlist is a VOD
+' playlist to Roku and takes the plain rules (a late start is sought back).
 ' What a mount's first "playing" does about where Roku opened it (source seconds): "" when it is
 ' within 3 s of the start; "seek_forward" for a lead-in load opened short of it; "reanchor" for a
 ' copy remux's other load opened past it, when a reanchor can be sent and the start is at least
@@ -186,9 +207,10 @@ function SeekReanchor_send(target as float, reason as string) as boolean
     body.Delete("failure")
     ' The attempt's tried routes and count go along, as on every replan.
     Recovery_decorateReplan(body, "seek_reanchor")
-    ' A copy remux asks for its stream before the target; its load starts at the target (lead-in).
-    ' A reanchor to 0 asks for the stream from 0 and gets no lead-in.
-    m.reanchorLeadIn = SeekReanchor_isCopyRemux(m.plan) and target > 0
+    ' A growing copy remux asks for its stream before the target; its load starts at the target
+    ' (lead-in). A complete one (outside its window) asks for the exact target: Roku starts a VOD
+    ' playlist where it is told (silo-roku #167). A reanchor to 0 gets no lead-in.
+    m.reanchorLeadIn = SeekReanchor_isGrowingCopy(m.plan) and target > 0
     lead = "-"
     if m.reanchorLeadIn then
         body.position_seconds = SeekReanchor_leadPosition(target)
@@ -259,9 +281,10 @@ sub SeekReanchor_take(resp as object)
     tl = plan.timeline
     origin = 0.0
     if tl <> invalid and Type(tl) = "roAssociativeArray" then origin = Num_or(tl.timeline_offset_seconds, 0)
-    Diag_log("[siku-playback] seek reanchored target=" + PlaybackCaps_str(Int(target)) + " origin=" + PlaybackCaps_str(Int(origin)) + " same_route=" + PlaybackCaps_str(sameRoute) + " lead_in=" + PlaybackCaps_str(m.reanchorLeadIn))
+    Diag_log("[siku-playback] seek reanchored target=" + PlaybackCaps_str(Int(target)) + " origin=" + PlaybackCaps_str(Int(origin)) + " same_route=" + PlaybackCaps_str(sameRoute) + " lead_in=" + PlaybackCaps_str(m.reanchorLeadIn) + " complete=" + PlaybackCaps_str(SeekReanchor_isComplete(plan)))
     m.video.control = "stop"
-    if m.reanchorLeadIn and SeekReanchor_holds(target) and m.reanchorHoldTimer <> invalid then
+    ' A complete answer needs no hold: its playlist already lists the target (silo-roku #167).
+    if m.reanchorLeadIn and SeekReanchor_holds(target) and not SeekReanchor_isComplete(plan) and m.reanchorHoldTimer <> invalid then
         ' The playlist must grow past the target before Roku first reads it (silo-roku: 12 of 12
         ' held 1.5 s opened at the target's segment; without the hold 5 of 12 opened up to 10 s
         ' short). The node stays stopped meanwhile and the reanchor counts as busy (a newer seek
@@ -323,12 +346,17 @@ sub SeekReanchor_checkStart(pausing as boolean)
     leadIn = m.startLeadIn
     m.startLeadIn = false
     isCopy = SeekReanchor_isCopyRemux(m.plan)
+    ' A complete copy playlist is a VOD playlist to Roku: a late start is sought back locally.
+    growing = SeekReanchor_isGrowingCopy(m.plan)
     canReanchor = m.plan <> invalid and PlaybackCaps_truthy(m.plan.siku_seek_reanchor) and not m.reanchorBusy
-    action = SeekReanchor_startAction(position, start, leadIn, isCopy, canReanchor, m.timelineOffset)
+    action = SeekReanchor_startAction(position, start, leadIn, growing, canReanchor, m.timelineOffset)
     if isCopy or action <> "" then
         shown = action
         if shown = "" then shown = "landed"
-        Diag_log("[siku-playback] start check start=" + SeekReanchor_fmt(start) + " position=" + SeekReanchor_fmt(position) + " lead_in=" + PlaybackCaps_str(leadIn) + " action=" + shown)
+        playlist = "-"
+        if isCopy and growing then playlist = "growing"
+        if isCopy and not growing then playlist = "complete"
+        Diag_log("[siku-playback] start check start=" + SeekReanchor_fmt(start) + " position=" + SeekReanchor_fmt(position) + " lead_in=" + PlaybackCaps_str(leadIn) + " playlist=" + playlist + " action=" + shown)
     end if
     if action = "" or action = "late" then
         ' "late": a growing copy remux joined past a start under the lead; it plays on from there.

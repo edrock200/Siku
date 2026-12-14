@@ -378,6 +378,9 @@ Options that emulate other servers:
                           video_sample_entry) on an open-ended timeline (keyframes every 6 s,
                           can_seek_anywhere false), and a seek_reanchor replan re-anchors it there.
                           File 56 always remuxes; file 52 remuxes when the client declares HDR10.
+                          With --switch copy_playlist=complete the copy is a complete playlist
+                          (silo-server #5776): from 0 can_seek_anywhere true, a resume a window from
+                          its origin to the end (7200 s); log REMUX ... playlist=complete.
 Missing artwork: "Velvet Static" has none, "Copper Sky"'s poster 404s, and "Wild Coast" episodes
 have no stills (the default artwork). Home dismissals are kept (PUT/DELETE
 /api/v2/home/dismissals/{surface}/{id}); an episode or series dismissal drops the whole show.
@@ -2394,10 +2397,17 @@ def playback_decision(sid, position, fid, body=None):
             timeline = {"source_start_seconds": position, "stream_origin_seconds": origin, "player_start_seconds": position - origin,
                         "timeline_offset_seconds": origin, "seek_window_start_seconds": origin, "can_seek_anywhere": False,
                         "seek_restoration": "source_position"}
+            if STATE["switches"].get("copy_playlist") == "complete":
+                # silo-server #5776: one VOD playlist with ENDLIST; a copy from 0 seeks anywhere.
+                if origin == 0:
+                    timeline["can_seek_anywhere"] = True
+                else:
+                    timeline["seek_window_end_seconds"] = 7200.0
         else:
             recipe["video_sample_entry"] = "hvc1"
-        print("REMUX segment_container=%s video_sample_entry=%s origin=%s" % (recipe.get("segment_container", "fmp4"), recipe.get("video_sample_entry", "-"),
-                                                                               timeline["timeline_offset_seconds"]), flush=True)
+        print("REMUX segment_container=%s video_sample_entry=%s origin=%s playlist=%s" % (recipe.get("segment_container", "fmp4"), recipe.get("video_sample_entry", "-"),
+                                                                               timeline["timeline_offset_seconds"],
+                                                                               "complete" if (timeline.get("can_seek_anywhere") or "seek_window_end_seconds" in timeline) and wants_ts_copy(body) else "growing"), flush=True)
         LOG.append("REMUX segment_container=%s" % recipe.get("segment_container", "fmp4"))
     if OPTS["hls_copy_ts"]:
         features.append("seek_reanchor_v1")

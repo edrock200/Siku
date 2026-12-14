@@ -3,6 +3,13 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.31.0
+
+December 14, 2026.
+
+**Fixed**
+- **Smoother jumps on newer Silo servers when a video is copied as is:** newer servers send the whole copy as one complete list of segments. Siku now jumps around in it directly instead of asking the server to start over, starts it exactly where you asked, and no longer waits an extra moment or starts a few seconds early. Older servers work as before. *(Silo tested this on a Roku Ultra; please tell us how it goes on yours.)*
+
 ## v0.30.0
 
 December 14, 2026.

@@ -652,7 +652,15 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   library=<id> lists no file to start; reading every file`. Mock `--switch library_scope=1` (Recently Added in Movies / Shows carry
   `library_id` 1 / 2; Northern Lights file 44 and every episode's `9<id>` are in library 7; log `LIBRARY SCOPE item|episodes`,
   `SEASONS SCOPE`).
-- Copy remux late starts (silo-roku 4561dc1, AG-662, device-tested by Silo on an Ultra): Roku treats a growing copy remux as live,
+- Complete copy playlists (silo-server #5776, silo-roku #167 / AG-666, device-tested by Silo on an Ultra 4850X OS 16.0.4,
+  2026-12-02; `SeekReanchor_isComplete` / `SeekReanchor_isGrowingCopy`, host tests `tests/test_seek_reanchor.py`): a copy remux
+  whose timeline says `can_seek_anywhere: true` or has both seek window ends is one VOD playlist with ENDLIST; Roku starts it at
+  the PlayStart and seeks locally inside it. Only a growing copy (an older server: no window end, `can_seek_anywhere` false) gets
+  the lead-in, the 1.5 s hold and the late-start rules below; a complete one's late start is sought back locally, a reanchor
+  outside its window asks for the exact target, and a complete answer is mounted without the hold. Console: `start check ...
+  playlist=growing|complete action=`, `seek reanchored ... complete=`. Mock: `--hls-copy-ts --switch copy_playlist=complete`
+  (log `REMUX ... playlist=complete`).
+- Copy remux late starts on a growing playlist (silo-roku 4561dc1, AG-662, device-tested by Silo on an Ultra): Roku treats a growing copy remux as live,
   joins up to ~10 s in and never seeks below the join. `SeekReanchor_startAction` returns `late` (play on, no seek) for a copy remux
   opened past a start under 10 s, and `reanchor` once for an early resume (stream origin > 0) opened more than 13 s in
   (`SeekReanchor_lateJoinSeconds`); a reanchor to a target under 10 s skips the 1.5 s hold (`SeekReanchor_holds`) and one to 0 has
