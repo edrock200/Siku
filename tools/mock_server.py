@@ -347,6 +347,9 @@ clears one); GET /mock/switch lists them.
                                  New / Edit Profile offer the farm pictures, served at /profile-avatars/farm-<id>.png
                                  (log FARM AVATAR <id>); POST and PATCH keep avatar "preset:farm-<id>" (or "" to
                                  clear) and answer it with its avatar_url. PROFILE CREATE / UPDATE log avatar=.
+                                 GET /api/v2/profiles/avatar-catalog answers three categories in a German-style
+                                 order with labels marked by the locale (log AVATAR CATALOG locale= mode=);
+                                 farm_catalog=off|empty|bad|fail answers 404 / no categories / malformed / 500.
   profile_write=fail             PATCH and DELETE /api/v2/profiles/{id} answer 500 (after the primary check).
                                  Both act as the primary profile like POST; PATCH 409s a taken name, DELETE
                                  409s the primary (primary_profile_protected) and 404s once gone. A PIN set
@@ -3200,7 +3203,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, make_image(kind, name.rsplit(".", 1)[0]), "image/png" if kind == "logo" else "image/jpeg")
         if p.startswith("/mock-media/"):
             return self.send(404)
-        mfarm = re.match(r"^/profile-avatars/farm-([a-z]+)\.png$", p)
+        mfarm = re.match(r"^/profile-avatars/farm-([a-z0-9-]+)\.png$", p)
         if mfarm and method == "GET":
             # Silo hosts the farm pictures as public PNGs; the mock draws a stand-in.
             print("FARM AVATAR %s" % mfarm.group(1), flush=True)
@@ -3506,6 +3509,25 @@ class Handler(BaseHTTPRequestHandler):
 
         if p == "/api/v2/account/me":
             return self.send(200, self.user() | {"password_change_required": False})
+        if p == "/api/v2/profiles/avatar-catalog" and method == "GET":
+            mode = str(STATE["switches"].get("farm_catalog") or "on")
+            loc = (q.get("locale") or [""])[0]
+            print("AVATAR CATALOG locale=%s mode=%s" % (loc or "-", mode), flush=True)
+            if mode == "off":
+                return self.problem(404, "not_found", "Not found")
+            if mode == "fail":
+                return self.problem(500, "internal_error", "Catalog failed")
+            if mode == "empty":
+                return self.send(200, {"categories": []})
+            if mode == "bad":
+                return self.send(200, {"categories": "nope"})
+            def pre(n, label):
+                return {"id": "farm-" + n, "label": "%s (%s)" % (label, loc or "en"), "url": "/profile-avatars/farm-%s.png" % n}
+            return self.send(200, {"categories": [
+                {"id": "machines", "label": "Machines (%s)" % (loc or "en"), "presets": [pre("tractor", "Tractor"), pre("pickup", "Pickup")]},
+                {"id": "animals", "label": "Animals (%s)" % (loc or "en"), "presets": [pre("cow", "Cow"), pre("barn-owl", "Barn owl")]},
+                {"id": "broken", "label": "Broken", "presets": [{"id": "farm-x", "label": "X", "url": "/elsewhere.png"}]},
+            ]})
         if p == "/api/v2/profiles" and method == "POST":
             return create_profile(self, b)
         if p == "/api/v2/profiles":
@@ -5025,7 +5047,7 @@ def delete_profile(h, pid):
 def farm_avatar_fields(ref):
     """The stored avatar ref and the avatar_url the server answers for it ("" clears both)."""
     ref = str(ref or "")
-    m = re.match(r"^preset:farm-([a-z]+)$", ref)
+    m = re.match(r"^preset:farm-([a-z0-9-]+)$", ref)
     return {"avatar": ref, "avatar_url": "/profile-avatars/farm-%s.png" % m.group(1) if m else ""}
 
 

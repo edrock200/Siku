@@ -1,19 +1,25 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""FarmAvatars: Silo's farm profile pictures (Silo Android #1204, silo-roku #154). The server lists
-farm_avatars_supported on GET /api/v2/profiles, hosts <base>/profile-avatars/farm-<id>.png and takes
-avatar "preset:farm-<id>"; an edit sends avatar only when the choice changed ("" clears it)."""
+"""FarmAvatars: Silo's farm profile pictures (Silo Android #1204 / #1225, silo-roku #154 / #170). The server lists
+farm_avatars_supported on GET /api/v2/profiles, hosts <base>/profile-avatars/<id>.png, takes avatar "preset:<id>" and
+lists the pictures with translated labels at GET /api/v2/profiles/avatar-catalog; an edit sends avatar only when the
+choice changed ("" clears it)."""
 import unittest
 
 from brs import check_cases
 
-FILES = ["components/common/FarmAvatars.brs"]
+FILES = ["components/common/FarmAvatars.brs", "components/common/Utils.brs"]
+
+
+def preset(pid, label="L", url=None):
+    return {"id": pid, "label": label, "url": url if url is not None else "/profile-avatars/%s.png" % pid}
 
 
 class FarmAvatars(unittest.TestCase):
-    def test_catalog(self):
+    def test_bundled(self):
         check_cases(self, FILES, [
-            ("five categories", "FarmAv_categories", [], lambda v: [c["id"] for c in v] == ["animals", "farmers", "harvest", "buildings", "machines"]),
-            ("40 pictures, Android's order", "FarmAv_categories", [], lambda v: sum(len(c["items"]) for c in v) == 40 and v[1]["items"][0] == "bea"),
+            ("five categories", "FarmAv_bundled", [], lambda v: [c["id"] for c in v] == ["animals", "farmers", "harvest", "buildings", "machines"]),
+            ("40 pictures with full ids", "FarmAv_bundled", [],
+             lambda v: sum(len(c["items"]) for c in v) == 40 and v[1]["items"][0]["id"] == "farm-bea" and v[0]["items"][0]["label"] == ""),
         ])
 
     def test_supported(self):
@@ -26,34 +32,76 @@ class FarmAvatars(unittest.TestCase):
             ("no body", c, [None], False),
         ])
 
-    def test_refs(self):
+    def test_ids(self):
+        c = "FarmAv_isFarmId"
         check_cases(self, FILES, [
-            ("ref", "FarmAv_ref", ["cow"], "preset:farm-cow"),
+            ("farm-cow", c, ["farm-cow"], True),
+            ("hyphenated", c, ["farm-barn-owl"], True),
+            ("digits", c, ["farm-cat2"], True),
+            ("no name", c, ["farm-"], False),
+            ("double hyphen", c, ["farm--cow"], False),
+            ("trailing hyphen", c, ["farm-cow-"], False),
+            ("capitals", c, ["farm-Cow"], False),
+            ("a path", c, ["farm-../x"], False),
+            ("not farm", c, ["avataaars-1"], False),
+            ("not a string", c, [3], False),
+        ])
+
+    def test_catalog(self):
+        c = "FarmAv_fromCatalog"
+        good = {"categories": [
+            {"id": "animals", "label": "Tiere", "presets": [preset("farm-cow", "Kuh"), preset("farm-hen", "Huhn")]},
+            {"id": "new", "label": "Neu", "presets": [preset("farm-barn-owl", "Schleiereule")]},
+        ]}
+        mixed = {"categories": [
+            {"id": "a", "label": "A", "presets": [preset("farm-cow"), preset("farm-cow"), preset("farm-pig", ""),
+                                                  preset("farm-hen", url="/elsewhere/farm-hen.png"), preset("../x"), "junk"]},
+            {"id": "", "label": "B", "presets": [preset("farm-duck")]},
+            {"id": "c", "label": "C", "presets": [preset("farm-cow")]},
+            {"id": "d", "label": "D", "presets": [preset("farm-goat")]},
+        ]}
+        check_cases(self, FILES, [
+            ("server order and labels", c, [good],
+             lambda v: [x["id"] for x in v] == ["animals", "new"] and v[0]["label"] == "Tiere" and v[0]["items"][1] == {"id": "farm-hen", "label": "Huhn"}
+             and v[1]["items"][0]["id"] == "farm-barn-owl"),
+            ("bad pictures, blank and duplicate-only categories dropped", c, [mixed],
+             lambda v: [x["id"] for x in v] == ["a", "d"] and [i["id"] for i in v[0]["items"]] == ["farm-cow"]),
+            ("empty", c, [{"categories": []}], []),
+            ("malformed", c, [{"categories": "x"}], []),
+            ("no body", c, [None], []),
+        ])
+
+    def test_refs(self):
+        cats = [{"id": "animals", "label": "", "items": [{"id": "farm-cow", "label": ""}]},
+                {"id": "machines", "label": "", "items": [{"id": "farm-loader", "label": ""}]}]
+        check_cases(self, FILES, [
+            ("ref", "FarmAv_ref", ["farm-cow"], "preset:farm-cow"),
             ("no id", "FarmAv_ref", [""], ""),
-            ("id of a farm ref", "FarmAv_idOf", ["preset:farm-tractor"], "tractor"),
-            ("an unknown farm id", "FarmAv_idOf", ["preset:farm-dragon"], ""),
+            ("id of a farm ref", "FarmAv_idOf", ["preset:farm-tractor"], "farm-tractor"),
+            ("a newer farm preset still counts", "FarmAv_idOf", ["preset:farm-barn-owl"], "farm-barn-owl"),
             ("an older preset", "FarmAv_idOf", ["preset:avataaars-abc"], ""),
             ("an upload", "FarmAv_idOf", ["upload:1234"], ""),
             ("nothing", "FarmAv_idOf", [None], ""),
-            ("category of a farmer", "FarmAv_categoryIndexFor", ["preset:farm-mei"], 1),
-            ("category of a machine", "FarmAv_categoryIndexFor", ["preset:farm-loader"], 4),
-            ("none: the first", "FarmAv_categoryIndexFor", [""], 0),
+            ("category of a machine", "FarmAv_categoryIndexFor", [cats, "preset:farm-loader"], 1),
+            ("unlisted: the first", "FarmAv_categoryIndexFor", [cats, "preset:farm-barn-owl"], 0),
+            ("none: the first", "FarmAv_categoryIndexFor", [cats, ""], 0),
         ])
 
     def test_url(self):
         c = "FarmAv_url"
         check_cases(self, FILES, [
-            ("base", c, ["https://silo.example.com", "cow"], "https://silo.example.com/profile-avatars/farm-cow.png"),
-            ("a path prefix stays", c, ["https://example.com/silo/", "barn"], "https://example.com/silo/profile-avatars/farm-barn.png"),
-            ("no base", c, ["", "cow"], ""),
-            ("no id", c, ["https://silo.example.com", ""], ""),
+            ("base", c, ["https://silo.example.com", "farm-cow"], "https://silo.example.com/profile-avatars/farm-cow.png"),
+            ("a path prefix stays", c, ["https://example.com/silo/", "farm-barn"], "https://example.com/silo/profile-avatars/farm-barn.png"),
+            ("no base", c, ["", "farm-cow"], ""),
+            ("not a farm id", c, ["https://silo.example.com", "../x"], ""),
+            ("catalog path", "FarmAv_catalogPath", ["pt-BR"], "/api/v2/profiles/avatar-catalog?locale=pt-BR"),
         ])
 
     def test_toggle_and_edit(self):
         check_cases(self, FILES, [
-            ("pick", "FarmAv_toggle", ["", "cow"], "preset:farm-cow"),
-            ("pick another", "FarmAv_toggle", ["preset:farm-cow", "pig"], "preset:farm-pig"),
-            ("OK again clears", "FarmAv_toggle", ["preset:farm-cow", "cow"], ""),
+            ("pick", "FarmAv_toggle", ["", "farm-cow"], "preset:farm-cow"),
+            ("pick another", "FarmAv_toggle", ["preset:farm-cow", "farm-pig"], "preset:farm-pig"),
+            ("OK again clears", "FarmAv_toggle", ["preset:farm-cow", "farm-cow"], ""),
             ("unchanged: left out", "FarmAv_editValue", ["preset:farm-cow", "preset:farm-cow"], None),
             ("none before, none now: left out", "FarmAv_editValue", [None, ""], None),
             ("changed", "FarmAv_editValue", ["preset:farm-cow", "preset:farm-hen"], "preset:farm-hen"),

@@ -5,7 +5,7 @@ sub init()
     m.chipsGroup = m.top.findNode("chips")
     m.stripGroup = m.top.findNode("strip")
     m.stripFocus = m.top.findNode("stripFocus")
-    m.cats = FarmAv_categories()
+    m.cats = FarmAv_bundled()
     m.cat = 0            ' the category shown
     m.chipIndex = 0      ' the focused pill
     m.focusIndex = 0     ' the focused picture in the strip
@@ -19,8 +19,42 @@ sub init()
     buildChips()
     buildCells()
     m.top.observeField("focusedChild", "onFocusChanged")
+    m.top.observeField("catalog", "onCatalog")
     renderStrip()
 end sub
+
+' The server's catalog (FarmAv_fromCatalog) replaces the bundled pictures; an empty one keeps them.
+' The pills and cells are rebuilt, and the shown category follows the chosen picture.
+sub onCatalog()
+    cats = Arr_or(m.top.catalog)
+    if cats.Count() = 0 then return
+    m.cats = cats
+    for each b in m.chips
+        b.unobserveField("buttonSelected")
+        b.unobserveField("width")
+        m.chipsGroup.removeChild(b)
+    end for
+    m.chips = []
+    buildChips()
+    buildCells()
+    m.cat = FarmAv_categoryIndexFor(m.cats, m.top.selected)
+    m.chipIndex = m.cat
+    m.first = 0
+    m.focusIndex = 0
+    renderChips()
+    renderStrip()
+end sub
+
+' What a category or picture is called: the server's label, else the bundled one translated here.
+function FarmPick_catText(c as object) as string
+    if Str_orEmpty(c.label) <> "" then return c.label
+    return FarmPick_categoryLabel(Str_orEmpty(c.id))
+end function
+
+function FarmPick_itemText(it as object) as string
+    if Str_orEmpty(it.label) <> "" then return it.label
+    return FarmPick_label(Mid(Str_orEmpty(it.id), 6))
+end function
 
 ' ---------- Labels (Silo's catalog: profiles_farm_*) ----------
 
@@ -86,7 +120,7 @@ sub buildChips()
         b.fontSize = 21
         b.padX = 26
         b.scaleOnFocus = 1.04
-        b.text = FarmPick_categoryLabel(m.cats[i].id)
+        b.text = FarmPick_catText(m.cats[i])
         b.observeField("buttonSelected", "onChipSelected")
         b.observeField("width", "layoutChips")
         m.chipsGroup.appendChild(b)
@@ -124,7 +158,7 @@ sub buildCells()
         if c.items.Count() > most then most = c.items.Count()
     end for
     s = m.size
-    for i = 0 to most - 1
+    for i = m.cells.Count() to most - 1
         g = CreateObject("roSGNode", "Group")
         bg = g.createChild("Poster")
         bg.uri = "pkg:/images/ui/circle.png"
@@ -184,10 +218,12 @@ sub renderStrip()
         c = m.cells[i]
         slot = i - m.first
         if i < count and slot >= 0 and slot < m.visibleCells then
-            id = items[i]
-            if c.id <> id then
-                c.id = id
-                c.image.uri = FarmAv_url(m.top.serverUrl, id)
+            id = items[i].id
+            ' Keyed by the address, not the id: the server base can arrive after the first draw.
+            url = FarmAv_url(m.top.serverUrl, id)
+            if c.id <> url then
+                c.id = url
+                c.image.uri = url
             end if
             c.group.translation = [x0 + slot * m.pitch, 8]
             c.group.visible = true
@@ -209,7 +245,7 @@ end sub
 ' does; a pick made here keeps the category on screen.
 sub onSelectedChanged()
     if m.area = "" and FarmAv_idOf(m.top.selected) <> "" then
-        i = FarmAv_categoryIndexFor(m.top.selected)
+        i = FarmAv_categoryIndexFor(m.cats, m.top.selected)
         if i <> m.cat then
             m.cat = i
             m.first = 0
@@ -251,7 +287,7 @@ sub focusStrip()
     sel = FarmAv_idOf(m.top.selected)
     items = m.cats[m.cat].items
     for i = 0 to items.Count() - 1
-        if items[i] = sel then m.focusIndex = i
+        if items[i].id = sel then m.focusIndex = i
     end for
     m.stripFocus.setFocus(true)
     renderStrip()
@@ -261,10 +297,11 @@ end sub
 sub announcePicture()
     items = m.cats[m.cat].items
     if m.focusIndex >= items.Count() then return
-    id = items[m.focusIndex]
+    it = items[m.focusIndex]
+    id = it.id
     role = Tx("button")
     if FarmAv_ref(id) = m.top.selected then role = Tx("button, selected")
-    A11y_say("farm:" + id, FarmPick_label(id), role, m.focusIndex, items.Count(), m.stripFocus)
+    A11y_say("farm:" + id, FarmPick_itemText(it), role, m.focusIndex, items.Count(), m.stripFocus)
 end sub
 
 sub onChipSelected()
@@ -320,7 +357,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             end if
             return true
         else if key = "OK" then
-            id = m.cats[m.cat].items[m.focusIndex]
+            id = m.cats[m.cat].items[m.focusIndex].id
             m.top.selected = FarmAv_toggle(m.top.selected, id)
             Diag_log("[siku-profiles] farm avatar " + id + " picked=" + FarmPick_yesNo(m.top.selected <> ""))
             announcePicture()

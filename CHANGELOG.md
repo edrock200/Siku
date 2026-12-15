@@ -3,6 +3,17 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.32.0
+
+December 15, 2026.
+
+**Changed**
+- **Profile pictures come from your server:** New Profile and Edit Profile now show the pictures and categories your Silo server offers, named in your language, so new pictures appear without a Siku update. If the server can't list them, the 40 farm pictures Siku already knows are shown.
+
+**Fixed**
+- **The first row of profile pictures shows right away:** the Animals pictures could stay as empty circles until you moved to another category.
+- **No more silent Opus audio:** Siku now asks your server to send Opus audio as is only in stereo, and only to servers that understand that limit. A 7.1 Opus track could play without sound before; such files are now converted to a format the Roku plays.
+
 ## v0.31.0
 
 December 14, 2026.

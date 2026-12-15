@@ -577,7 +577,7 @@ function PlaybackCaps_clientCapabilities() as object
         audio_evidence: "declared"
         codecs_video: p.codecsVideo
         codecs_video_hardware: p.codecsVideo
-        codecs_audio: p.codecsAudio
+        codecs_audio: PlaybackCaps_declaredAudio(p.codecsAudio, PlaybackCaps_serverHas("codec_channel_ceilings_v1"))
         containers: p.containers
         max_resolution: p.maxResolution
         hdr: PlaybackCaps_anyHdr(hd)
@@ -623,8 +623,9 @@ end function
 ' channel ceiling here would make the server refuse direct play of a 5.1 file on a stereo TV.
 function PlaybackCaps_delivery(containers as object, features as object, kind = "original" as string) as object
     p = PlaybackCaps_probe()
-    audioCodecs = p.codecsAudio
-    passthrough = p.passthroughAudio
+    ceilings = PlaybackCaps_serverHas("codec_channel_ceilings_v1")
+    audioCodecs = PlaybackCaps_declaredAudio(p.codecsAudio, ceilings)
+    passthrough = PlaybackCaps_declaredAudio(p.passthroughAudio, ceilings)
     videoCodecs = p.codecsVideo
     hdr = PlaybackCaps_hdrDetails()
     claims = []
@@ -689,7 +690,31 @@ function PlaybackCaps_delivery(containers as object, features as object, kind = 
     }
     ' Per-codec ceilings only (never max_channels: that would refuse a 5.1 E-AC-3 original on a
     ' stereo TV), and only for the deliveries silo-roku sends them on.
-    if (kind = "original" or kind = "hls") and PlaybackCaps_aacStereoCeiling() then out.max_channels_by_codec = { "aac": 2 }
+    byCodec = PlaybackCaps_channelCeilings(kind, audioCodecs, PlaybackCaps_aacStereoCeiling())
+    if byCodec <> invalid then out.max_channels_by_codec = byCodec
+    return out
+end function
+
+' The audio codecs declared from the probe. Roku's CanDecodeAudio answers Opus without saying how
+' many channels it plays, and a 7.1 Opus track copied as is can play silently (silo-roku #163 /
+' #169), so Opus is declared only to a server that honours per-codec ceilings
+' (codec_channel_ceilings_v1), which then gets it capped to stereo (PlaybackCaps_channelCeilings).
+function PlaybackCaps_declaredAudio(codecs as dynamic, ceilings as boolean) as object
+    out = []
+    for each c in Arr_or(codecs)
+        if c <> "opus" or ceilings then out.Push(c)
+    end for
+    return out
+end function
+
+' max_channels_by_codec for one delivery, or invalid for none: AAC at 2 on a Roku that cannot
+' decode multichannel AAC (original and HLS), Opus at 2 on direct play when it is declared there.
+' Lower-case quoted keys (pitfall 15: AA literal keys are lower-cased on a device anyway).
+function PlaybackCaps_channelCeilings(kind as string, audioCodecs as dynamic, aacStereo as boolean) as dynamic
+    out = {}
+    if (kind = "original" or kind = "hls") and aacStereo then out["aac"] = 2
+    if kind = "original" and PlaybackCaps_has(Arr_or(audioCodecs), "opus") then out["opus"] = 2
+    if out.Count() = 0 then return invalid
     return out
 end function
 
@@ -950,6 +975,13 @@ function PlaybackCaps_diagLine(body as object, plan as object) as string
     caps = caps + " passthru=" + PlaybackCaps_join(p.passthroughAudio) + " surround=" + PlaybackCaps_join(p.surroundAudio)
     ' aac6: the box decodes 5.1 AAC; aaccap: max_channels_by_codec {aac: 2} sent (codec_channel_ceilings_v1).
     caps = caps + " aac6=" + PlaybackCaps_str(PlaybackCaps_truthy(p.multichannelAac)) + " aaccap=" + PlaybackCaps_str(PlaybackCaps_aacStereoCeiling())
+    ' opus: probed no | held (no codec_channel_ceilings_v1) | stereo (declared, capped at 2 on direct play).
+    opusState = "no"
+    if PlaybackCaps_has(p.codecsAudio, "opus") then
+        opusState = "held"
+        if PlaybackCaps_serverHas("codec_channel_ceilings_v1") then opusState = "stereo"
+    end if
+    caps = caps + " opus=" + opusState
     caps = caps + " out=" + p.audioOutput + " decodeinfo=" + PlaybackCaps_join(decode)
     caps = caps + " forcedolby=" + PlaybackCaps_str(p.forcedDolby) + " forcehdr=" + PlaybackCaps_str(Settings_forceHdrPassthrough()) + " progressive=" + PlaybackCaps_str(Settings_progressiveRemux())
     ' The MPEG-TS copy lane: offered by the server (tscopy=), and what the TS probes found.

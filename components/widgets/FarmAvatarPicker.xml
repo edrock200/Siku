@@ -2,7 +2,7 @@
 <!--
   Farm avatar picker (Silo Android #1204 TvProfileForm, silo-roku #154 CreateProfileScreen), for
   New Profile and Edit Profile while the server lists farm_avatars_supported. A row of category
-  pills (Animals, Farmers, Harvest, Buildings, Machines; OK or Left/Right then OK switches) over a
+  pills (the server's, else Animals, Farmers, Harvest, Buildings, Machines; OK or Left/Right then OK switches) over a
   strip of that category's pictures, 1920 px wide and centred. Down from a pill goes to the strip,
   Up from the strip back to the pills. OK on a picture picks it (a check marks it), OK again clears
   it; changing categories keeps the choice. The strip shows at most 12 pictures and moves with the
@@ -10,6 +10,9 @@
   Roku OS versions).
   Fields:
     serverUrl   the session's server base (with its path prefix) the pictures are read from
+    catalog     the server's categories (FarmAv_fromCatalog of GET /api/v2/profiles/avatar-catalog,
+                Silo Android #1225, silo-roku #170) in its order and with its labels; until it
+                arrives, or when it is empty, the bundled 40 (FarmAv_bundled)
     selected    the chosen avatar ref ("preset:farm-<id>", "" for none); the picker sets it on OK
     entry       "top" | "bottom": where focus lands when the picker takes it (pills / strip)
     exitDir     (out, alwaysNotify) "up" | "down" when the remote moves off the picker
@@ -20,6 +23,7 @@
   <interface>
     <field id="serverUrl" type="string" onChange="renderStrip" />
     <field id="selected" type="string" onChange="onSelectedChanged" />
+    <field id="catalog" type="array" />
     <field id="entry" type="string" value="top" />
     <field id="exitDir" type="string" alwaysNotify="true" />
     <field id="rowHeight" type="integer" value="180" />

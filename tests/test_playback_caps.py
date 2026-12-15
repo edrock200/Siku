@@ -172,5 +172,22 @@ class ChannelCeilings(unittest.TestCase):
         ])
 
 
+
+class OpusStereo(unittest.TestCase):
+    """silo-roku #163 / #169: Opus only to a server with codec_channel_ceilings_v1, capped at 2 on direct play."""
+
+    def test_cases(self):
+        check_cases(self, FILES, [
+            ("opus held from an older server", "PlaybackCaps_declaredAudio", [["aac", "opus", "eac3"], False], ["aac", "eac3"]),
+            ("opus declared with ceilings", "PlaybackCaps_declaredAudio", [["aac", "opus"], True], ["aac", "opus"]),
+            ("nothing probed", "PlaybackCaps_declaredAudio", [None, True], []),
+            ("original with opus: opus 2", "PlaybackCaps_channelCeilings", ["original", ["aac", "opus"], False], {"opus": 2}),
+            ("original, opus and stereo AAC", "PlaybackCaps_channelCeilings", ["original", ["aac", "opus"], True], {"aac": 2, "opus": 2}),
+            ("hls never caps opus", "PlaybackCaps_channelCeilings", ["hls", ["aac", "opus"], False], None),
+            ("hls keeps the AAC cap", "PlaybackCaps_channelCeilings", ["hls", ["aac"], True], {"aac": 2}),
+            ("progressive: none", "PlaybackCaps_channelCeilings", ["progressive", ["opus"], True], None),
+            ("original without opus or AAC cap: none", "PlaybackCaps_channelCeilings", ["original", ["aac"], False], None),
+        ])
+
 if __name__ == "__main__":
     unittest.main()

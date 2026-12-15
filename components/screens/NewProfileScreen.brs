@@ -170,6 +170,9 @@ sub showAvatars(on as boolean)
     m.avatarPicker.visible = on
     if on then
         m.avatarPicker.serverUrl = Str_orEmpty(m.global.session.serverUrl)
+        ' The server's pictures and labels in the applied language (Silo Android #1225, silo-roku #170);
+        ' the bundled 40 show until it answers, and stay when it fails or lists nothing usable.
+        Api_call({ method: "GET", path: FarmAv_catalogPath(I18n_tagOf(I18n_locale())), profile: false, timeout: 10 }, "onAvatarCatalog")
         m.title.translation = [0, 110]
         m.subtitle.translation = [0, 188]
         m.fields.translation = [0, 130]
@@ -179,6 +182,22 @@ sub showAvatars(on as boolean)
         m.fields.translation = [0, 0]
     end if
     Diag_log("[siku-profiles] add profile: farm avatars " + Session_boolWord(on))
+end sub
+
+sub onAvatarCatalog(event as object)
+    resp = Api_result(event)
+    cats = []
+    if resp.ok then cats = FarmAv_fromCatalog(resp.data)
+    pictures = 0
+    for each c in cats
+        pictures = pictures + c.items.Count()
+    end for
+    if cats.Count() > 0 then
+        m.avatarPicker.catalog = cats
+        Diag_log("[siku-profiles] add profile: avatar catalog categories=" + cats.Count().ToStr() + " pictures=" + pictures.ToStr())
+    else
+        Diag_log("[siku-profiles] add profile: avatar catalog unavailable status=" + Int(Num_or(resp.status, 0)).ToStr() + "; using the bundled pictures")
+    end if
 end sub
 
 ' Down from the picker reaches Name; Up stays on its pills (nothing above them).
