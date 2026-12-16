@@ -521,5 +521,6 @@
   "→ picks values · Back applies": "→ értékek választása · Vissza alkalmaz",
   "↓ More below": "↓ Továbbiak lent",
   "Play Next Up · {0}": "Következő epizód · {0}",
-  "Allow requests: {0}": "Kérések engedélyezése: {0}"
+  "Allow requests: {0}": "Kérések engedélyezése: {0}",
+  "Siku couldn't save the Home rows.": "A Siku nem tudta menteni a Kezdőlap sorait."
 }

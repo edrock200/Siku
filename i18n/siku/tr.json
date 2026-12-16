@@ -413,5 +413,6 @@
   "→ picks values · Back applies": "→ değer seçer · Geri uygular",
   "↓ More below": "↓ Aşağıda daha fazlası",
   "Play Next Up · {0}": "Sıradaki bölümü oynat · {0}",
-  "Allow requests: {0}": "İsteklere izin ver: {0}"
+  "Allow requests: {0}": "İsteklere izin ver: {0}",
+  "Siku couldn't save the Home rows.": "Siku, Ana sayfa satırlarını kaydedemedi."
 }

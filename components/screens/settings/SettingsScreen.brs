@@ -173,7 +173,7 @@ function buildPane(catId as string) as object
 
         out.Push({ kind: "header", text: Tx("Home Sections") })
         out.Push({ kind: "row", row: rowDef("homeSections", "action", Tx("Home Sections")) })
-        out.Push({ kind: "footer", text: Tx("Choose which Home rows are visible and edit the order in which they appear on this Roku.") })
+        out.Push({ kind: "footer", text: Tx("Choose which Home rows are visible and the order they appear in. This applies to this profile on every device.") })
 
         out.Push({ kind: "header", text: Tx("Cards & Posters") })
         if Settings_available() and Settings_manifestRevision() < 5 then

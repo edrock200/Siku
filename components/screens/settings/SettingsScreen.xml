@@ -13,6 +13,7 @@
   </interface>
   <script type="text/brightscript" uri="pkg:/components/screens/settings/SettingsScreen.brs" />
   <script type="text/brightscript" uri="pkg:/components/screens/settings/SettingsHomeSections.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/HomeLayout.brs" />
   <script type="text/brightscript" uri="pkg:/components/screens/settings/SettingsConnection.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/ProfileLaunch.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/Diag.brs" />

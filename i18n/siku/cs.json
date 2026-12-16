@@ -419,5 +419,6 @@
   "→ picks values · Back applies": "→ vybírá hodnoty · Zpět použije",
   "↓ More below": "↓ Další níže",
   "Play Next Up · {0}": "Přehrát další díl · {0}",
-  "Allow requests: {0}": "Povolit žádosti: {0}"
+  "Allow requests: {0}": "Povolit žádosti: {0}",
+  "Siku couldn't save the Home rows.": "Siku nemohlo uložit řádky stránky Domů."
 }

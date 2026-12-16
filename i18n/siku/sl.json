@@ -539,5 +539,6 @@
   "→ picks values · Back applies": "→ izbira vrednosti · Nazaj uveljavi",
   "↓ More below": "↓ Več spodaj",
   "Play Next Up · {0}": "Glej naslednjo epizodo · {0}",
-  "Allow requests: {0}": "Dovoli zahteve: {0}"
+  "Allow requests: {0}": "Dovoli zahteve: {0}",
+  "Siku couldn't save the Home rows.": "Aplikacija Siku ni mogla shraniti vrstic zaslona Domov."
 }

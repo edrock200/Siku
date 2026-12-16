@@ -521,5 +521,6 @@
   "→ picks values · Back applies": "→ valib väärtusi · Tagasi rakendab",
   "↓ More below": "↓ Veel all",
   "Play Next Up · {0}": "Esita järgmine osa · {0}",
-  "Allow requests: {0}": "Luba taotlused: {0}"
+  "Allow requests: {0}": "Luba taotlused: {0}",
+  "Siku couldn't save the Home rows.": "Siku ei saanud Avalehe ridu salvestada."
 }

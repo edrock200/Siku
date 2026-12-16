@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Home rows saved on the server for the profile (Silo Android #664; HomeLayout.brs).
+  request: { op: "load" | "save" | "migrate", profileId, legacy: { hidden, order } (load, migrate),
+             rows (save: the rows the edit was made on), scoped (save), edit (save), seq }
+  result (out): { op, seq, ok, rows, scoped, libTypes, status, code, putAttempted, readBack, retire }
+  SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+<component name="HomeLayoutTask" extends="Task">
+  <interface>
+    <field id="request" type="assocarray" />
+    <field id="result" type="assocarray" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/tasks/HomeLayoutTask.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/HomeLayout.brs" />
+  <script type="text/brightscript" uri="pkg:/components/tasks/Http.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/PasswordChange.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Utils.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Session.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Accounts.brs" />
+</component>

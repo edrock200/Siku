@@ -521,5 +521,6 @@
   "→ picks values · Back applies": "→ избира стойности · Назад прилага",
   "↓ More below": "↓ Още отдолу",
   "Play Next Up · {0}": "Пускане: следващ епизод · {0}",
-  "Allow requests: {0}": "Разрешаване на заявки: {0}"
+  "Allow requests: {0}": "Разрешаване на заявки: {0}",
+  "Siku couldn't save the Home rows.": "Siku не можа да запази редовете в екрана „Начало“."
 }

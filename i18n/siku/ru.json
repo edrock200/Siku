@@ -431,5 +431,6 @@
   "→ picks values · Back applies": "→ выбор значений · Назад применяет",
   "↓ More below": "↓ Ещё ниже",
   "Play Next Up · {0}": "Следующая серия · {0}",
-  "Allow requests: {0}": "Разрешить запросы: {0}"
+  "Allow requests: {0}": "Разрешить запросы: {0}",
+  "Siku couldn't save the Home rows.": "Siku не удалось сохранить ряды на экране «Главная»."
 }

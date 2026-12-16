@@ -416,5 +416,6 @@
   "Credits skipped": "Créditos omitidos",
   "Watch Credits": "Ver créditos",
   "Play Next Up · {0}": "Reproducir Próximos · {0}",
-  "Allow requests: {0}": "Permitir solicitudes: {0}"
+  "Allow requests: {0}": "Permitir solicitudes: {0}",
+  "Siku couldn't save the Home rows.": "Siku no pudo guardar las filas de Inicio."
 }

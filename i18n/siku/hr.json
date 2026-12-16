@@ -425,5 +425,6 @@
   "→ picks values · Back applies": "→ odabire vrijednosti · Natrag primjenjuje",
   "↓ More below": "↓ Još ispod",
   "Play Next Up · {0}": "Pokreni sljedeću epizodu · {0}",
-  "Allow requests: {0}": "Dopusti zahtjeve: {0}"
+  "Allow requests: {0}": "Dopusti zahtjeve: {0}",
+  "Siku couldn't save the Home rows.": "Siku nije uspio spremiti retke Početne."
 }

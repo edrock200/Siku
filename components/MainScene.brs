@@ -701,6 +701,27 @@ sub handleDeepLink(args as dynamic)
             if line <> "" then Diag_log(line)
             m.global.session = Session_load()
         end if
+        ' debugHomeLayout=<hidden ids>/<ordered ids> ("+" between ids, either side may be empty): this
+        ' profile's Home layout as a Siku before v0.35.0 kept it on the Roku, which Home and the Home
+        ' Sections editor then import to the server once (Silo Android #664; HomeLayoutTask "migrate").
+        if not Str_isEmpty(args.debugHomeLayout) then
+            parts = Str_orEmpty(args.debugHomeLayout).Split("/")
+            hidden = []
+            order = []
+            if parts.Count() > 0 then
+                for each id in parts[0].Split("+")
+                    if id <> "" then hidden.Push(id)
+                end for
+            end if
+            if parts.Count() > 1 then
+                for each id in parts[1].Split("+")
+                    if id <> "" then order.Push(id)
+                end for
+            end if
+            p = AA_copy(m.global.prefs)
+            p.homeLayouts = [{ key: s.serverUrl + "|" + s.profileId, hidden: hidden, order: order }]
+            Prefs_save(p)
+        end if
         ' debugProfileLaunch=<automatic|askEveryLaunch|afterOneHour|afterTwelveHours|new>[&debugAwaySeconds=N]
         ' replays the launch rule against the seeded profile ("new" = a Roku with no saved choice).
         if not Str_isEmpty(args.debugProfileLaunch) then

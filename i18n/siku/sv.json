@@ -413,5 +413,6 @@
   "→ picks values · Back applies": "→ väljer värden · Tillbaka tillämpar",
   "↓ More below": "↓ Mer nedanför",
   "Play Next Up · {0}": "Spela nästa avsnitt · {0}",
-  "Allow requests: {0}": "Tillåt förfrågningar: {0}"
+  "Allow requests: {0}": "Tillåt förfrågningar: {0}",
+  "Siku couldn't save the Home rows.": "Siku kunde inte spara raderna på Hem."
 }

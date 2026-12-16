@@ -413,5 +413,6 @@
   "→ picks values · Back applies": "→ kiest waarden · Terug past toe",
   "↓ More below": "↓ Meer hieronder",
   "Play Next Up · {0}": "Volgende afspelen · {0}",
-  "Allow requests: {0}": "Aanvragen toestaan: {0}"
+  "Allow requests: {0}": "Aanvragen toestaan: {0}",
+  "Siku couldn't save the Home rows.": "Siku kan de Home-rijen niet opslaan."
 }

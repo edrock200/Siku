@@ -521,5 +521,6 @@
   "→ picks values · Back applies": "→ chọn giá trị · Quay lại áp dụng",
   "↓ More below": "↓ Thêm ở dưới",
   "Play Next Up · {0}": "Phát tập tiếp theo · {0}",
-  "Allow requests: {0}": "Cho phép yêu cầu: {0}"
+  "Allow requests: {0}": "Cho phép yêu cầu: {0}",
+  "Siku couldn't save the Home rows.": "Siku không thể lưu các hàng Trang chủ."
 }

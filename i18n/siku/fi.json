@@ -413,5 +413,6 @@
   "→ picks values · Back applies": "→ valitsee arvot · Takaisin ottaa käyttöön",
   "↓ More below": "↓ Lisää alapuolella",
   "Play Next Up · {0}": "Toista seuraavat jaksot · {0}",
-  "Allow requests: {0}": "Salli pyynnöt: {0}"
+  "Allow requests: {0}": "Salli pyynnöt: {0}",
+  "Siku couldn't save the Home rows.": "Siku ei voinut tallentaa Etusivun rivejä."
 }

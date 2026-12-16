@@ -352,6 +352,12 @@ clears one); GET /mock/switch lists them.
                                  farm_catalog=off|empty|bad|fail answers 404 / no categories / malformed / 500.
   watchlist_notices=1            the notifications inbox starts with three watchlist.available rows (Silo Android
                                  #662): Glass City, a long series title, and one without a title
+  home_rows=scoped|full|off      Home rows saved on the server per profile (Silo Android #664; default scoped):
+                                 GET /api/v2/profile/sections/settings|flags, GET + PUT /api/v2/profile/sections
+                                 (scope=home); /home/sections follows the profile's order and hidden rows. full = no
+                                 flags endpoint (an older server: whole-page PUTs, listed_ids refused); off = none
+                                 of them (404). home_rows_put=fail|lost: PUTs answer 500 / store and answer 503.
+                                 Log HOME ROWS settings|overrides|put profile= ...
   requests_allowed=1             the profile list says requests_allowed_supported (Silo Android #610): New / Edit
                                  Profile show Allow requests; POST / PATCH keep requests_allowed (log requests=)
   profile_write=fail             PATCH and DELETE /api/v2/profiles/{id} answer 500 (after the primary check).
@@ -1195,6 +1201,112 @@ def item_limit_problem(handler):
                        "title": "Validation failed", "status": 422,
                        "errors": [{"location": "query.item_limit", "code": "unknown_parameter", "message": "unknown query parameter"}]},
                  "application/problem+json")
+
+
+HOME_ROW_FIELDS = {"id", "section_id", "position", "hidden", "removed", "section_type", "title", "featured",
+                   "item_limit", "config", "is_user_added", "user_section_type", "user_title", "user_config"}
+
+
+def home_rows_mode():
+    return str(STATE["switches"].get("home_rows") or "scoped")
+
+
+def home_rows_profile(handler):
+    return handler.headers.get("X-Profile-Id") or "p-owner"
+
+
+def home_rows_layout(profile, admin):
+    """The profile's Home rows: the admin sections (in their order) with its last override per section."""
+    overrides = STATE.setdefault("home_rows", {}).get(profile, [])
+    last = {}
+    for o in overrides:
+        if o.get("section_id"):
+            last[o["section_id"]] = o
+    rows = []
+    for i, sec in enumerate(admin):
+        o = last.get(sec["id"])
+        if o and o.get("removed"):
+            continue
+        pos = o["position"] if o and isinstance(o.get("position"), int) else i
+        rows.append({"id": sec["id"], "section_type": sec.get("section_type", ""), "title": sec.get("title", ""),
+                     "default_title": sec.get("title", ""), "title_key": sec.get("title_key"),
+                     "featured": bool(sec.get("featured")), "item_limit": 20, "hidden": bool(o and o.get("hidden")),
+                     "is_custom": False, "customized": bool(o), "position": pos, "config": sec.get("config") or {},
+                     "_order": (pos, i)})
+    rows.sort(key=lambda r: r["_order"])
+    for r in rows:
+        r.pop("_order")
+    return rows
+
+
+def home_rows_apply(handler, secs):
+    """/home/sections in the profile's order without its hidden rows (the real server does this)."""
+    if home_rows_mode() == "off":
+        return secs
+    rows = home_rows_layout(home_rows_profile(handler), secs)
+    by = {s["id"]: s for s in secs}
+    return [by[r["id"]] for r in rows if not r["hidden"] and r["id"] in by]
+
+
+def home_rows_route(handler, method, p, q, b):
+    if not p.startswith("/api/v2/profile/sections"):
+        return False
+    mode = home_rows_mode()
+    profile = home_rows_profile(handler)
+    if mode == "off" or (p == "/api/v2/profile/sections/flags" and mode == "full"):
+        print("HOME ROWS %s 404 (home_rows=%s)" % (p, mode), flush=True)
+        handler.problem(404, "not_found", "Not found")
+        return True
+    if p == "/api/v2/profile/sections/flags" and method == "GET":
+        handler.send(200, {"scoped_override_replace": True})
+        return True
+    admin = home_sections()["sections"]
+    if p == "/api/v2/profile/sections/settings" and method == "GET":
+        rows = home_rows_layout(profile, admin)
+        print("HOME ROWS settings profile=%s order=%s hidden=%s" % (profile, ",".join(r["id"] for r in rows),
+              ",".join(r["id"] for r in rows if r["hidden"]) or "-"), flush=True)
+        handler.send(200, {"items": rows})
+        return True
+    if p == "/api/v2/profile/sections" and method == "GET":
+        items = STATE.setdefault("home_rows", {}).get(profile, [])
+        print("HOME ROWS overrides profile=%s n=%d" % (profile, len(items)), flush=True)
+        handler.send(200, {"items": [dict(o, created_at="2026-12-01T00:00:00Z") for o in items]})
+        return True
+    if p == "/api/v2/profile/sections" and method == "PUT":
+        overrides = b.get("overrides") if isinstance(b, dict) else None
+        listed = b.get("listed_ids") if isinstance(b, dict) else None
+        if not isinstance(overrides, list) or any(not isinstance(o, dict) or set(o) - HOME_ROW_FIELDS for o in overrides):
+            print("HOME ROWS put profile=%s 422 (unknown member or no list)" % profile, flush=True)
+            handler.problem(422, "validation_failed", "Invalid overrides")
+            return True
+        if listed is not None and mode == "full":
+            print("HOME ROWS put profile=%s 422 (listed_ids on an older server)" % profile, flush=True)
+            handler.problem(422, "validation_failed", "Unknown field listed_ids")
+            return True
+        put_mode = str(STATE["switches"].get("home_rows_put") or "")
+        if put_mode == "fail":
+            print("HOME ROWS put profile=%s 500 (home_rows_put=fail)" % profile, flush=True)
+            handler.problem(500, "internal", "Mock home_rows_put=fail")
+            return True
+        store = STATE.setdefault("home_rows", {})
+        if listed is not None:
+            names = set(listed)
+            keep = [o for o in store.get(profile, []) if o.get("section_id") not in names and o.get("id") not in names]
+            store[profile] = keep + overrides
+        else:
+            store[profile] = overrides
+        print("HOME ROWS put profile=%s scoped=%s n=%d listed=%s hidden=%s positions=%s" % (
+            profile, "yes" if listed is not None else "no", len(overrides), ",".join(listed or []) or "-",
+            ",".join(o.get("section_id", "") for o in store[profile] if o.get("hidden")) or "-",
+            ",".join("%s:%s" % (o.get("section_id"), o["position"]) for o in store[profile] if "position" in o) or "-"),
+            flush=True)
+        LOG.append("HOME ROWS put profile=%s n=%d" % (profile, len(overrides)))
+        if put_mode == "lost":
+            handler.problem(503, "service_unavailable", "Mock home_rows_put=lost (stored)")
+            return True
+        handler.send(204, None)
+        return True
+    return False
 
 
 def section_list(handler, p, q, sections):
@@ -3510,6 +3622,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if series_prefs_route(self, method, p, b):
             return
+        if home_rows_route(self, method, p, q, b):
+            return
 
         if p == "/api/v2/account/me":
             return self.send(200, self.user() | {"password_change_required": False})
@@ -3593,7 +3707,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.problem(503, "service_unavailable", "Mock home_sections_fail")
             if OPTS["home_delay"] > 0:
                 time.sleep(OPTS["home_delay"])  # --home-delay: a slow server, to watch the Home cache draw first
-            secs = home_sections()["sections"]
+            secs = home_rows_apply(self, home_sections()["sections"])
             mode = collection_rows_mode()
             if mode == "first":
                 secs = [collection_row()] + secs

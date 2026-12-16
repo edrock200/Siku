@@ -441,6 +441,22 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   avatars true|false`, `edit: farm avatars true|false current=`, `avatar catalog categories= pictures=` / `avatar catalog unavailable status=N; using the bundled
   pictures`, `farm avatars category=<id>`, `farm avatar <id> picked=yes|no`, `create sent ... avatar=`, `save sent fields=...,avatar=farm|clear`. Mock: `--switch farm_avatars=1`,
   `farm_catalog=off|empty|bad|fail` (log `AVATAR CATALOG locale= mode=`, `FARM AVATAR <id>`, `PROFILE CREATE ... avatar=`, `PROFILE UPDATE fields=...,avatar=`).
+- Home rows on the server (Silo Android #664; `HomeLayout.brs` pure, host tests `tests/test_home_layout.py`, `HomeLayoutTask`):
+  the Home Sections editor reads GET `/api/v2/profile/sections/flags` (404 = an older server: whole-page saves),
+  `/profile/sections/settings?scope=home` (rows, hidden included) and `/user/libraries` (rows of reading libraries are left
+  out and keep their places), and saves every change at once with `PUT /api/v2/profile/sections?scope=home` after re-reading
+  the rows and overrides (`listed_ids` names only the edited rows when scoped; otherwise every other override goes back first).
+  One save at a time, later changes ride the next; a failed save reads the rows back (a lost answer that landed counts as
+  saved), shows the server's rows and "Siku couldn't save the Home rows."; Home reads again after each save. The server orders
+  and hides `/home/sections`; Siku's old local layout (`prefs.homeLayouts`, `Settings_legacyHomeLayout`) still arranges Home
+  until Home or the editor imports it once (only to a profile with no layout on the server) and `Settings_retireHomeLayout`
+  drops it. Console: `[siku-settings] home rows read rows= listed= scoped=`, `home rows hidden|shown row=`, `home rows moved
+  row= to <n> of <m>`, `home rows save status= scoped= overrides= reorder=`, `home rows save failed status= code=; showing the
+  server's rows`, `home rows save answer lost, but the server has the change`; `[siku-home] home rows: importing this Roku's
+  layout hidden= ordered=`, `… imported to the profile on the server`, `… the profile already has a layout on the server; this
+  Roku's is dropped`, `… import failed status= code=; trying again later`. Not ported: Android TV's Next Up separate/combined
+  toggle in the editor. Mock: `--switch home_rows=scoped|full|off`, `home_rows_put=fail|lost` (log `HOME ROWS settings|overrides|put`).
+  DEBUG deep link `debugHomeLayout=<hidden ids>/<ordered ids>` ("+" between ids) seeds an old local layout.
 - Allow requests (Silo Android #610; `ProfileManage_requests*`, host tests `tests/test_profile_manage.py`): while GET
   `/api/v2/profiles` lists `requests_allowed_supported: true`, New / Edit Profile show an Allow requests switch under Child
   Profile. New sends `requests_allowed` (default on; Child on turns it off unless set by hand, Child off resets it); Edit sends it

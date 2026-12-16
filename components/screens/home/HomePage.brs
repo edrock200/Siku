@@ -317,9 +317,13 @@ sub onSections(event as object)
     sections = []
     if resp.data <> invalid then sections = Arr_or(resp.data.sections)
     m.serverSections = sections
-    ' Settings → General → Home Sections: this Roku's saved order and hidden rows (device-local,
-    ' like Android TV's TvHomeSectionPreferences). Library pages keep the server order.
-    if libraryId() = "" then sections = Settings_arrangeSections(sections)
+    ' The server orders and hides Home's rows for the profile (Silo Android #664). A layout this Roku
+    ' kept before that still applies until it is imported once (importHomeLayout). Library pages keep
+    ' the server order.
+    if libraryId() = "" then
+        sections = Settings_arrangeSections(sections)
+        importHomeLayout()
+    end if
     m.sections = []
     m.pendingSections = 0
     m.refillQueue = []
@@ -902,4 +906,33 @@ sub CardActions_rollback(target as dynamic, patch as object)
     p.rowIndex = target.rowIndex
     p.itemIndex = target.itemIndex
     m.feed.itemPatch = p
+end sub
+
+' This profile's Home layout from before the server kept it (Settings_legacyHomeLayout): imported
+' once in the background (HomeLayoutTask "migrate"); then Home reads again and follows the server.
+sub importHomeLayout()
+    if m.hlImport <> invalid then return
+    legacy = Settings_legacyHomeLayout()
+    if legacy = invalid then return
+    session = m.global.session
+    if session = invalid or Str_isEmpty(session.profileId) then return
+    Diag_log(Diag_join(["[siku-home] home rows: importing this Roku's layout hidden=", legacy.hidden.Count(), " ordered=", legacy.order.Count()]))
+    t = CreateObject("roSGNode", "HomeLayoutTask")
+    t.observeFieldScoped("result", "onHomeLayoutImported")
+    t.request = { op: "migrate", profileId: session.profileId, legacy: legacy }
+    m.hlImport = t
+    t.control = "RUN"
+end sub
+
+sub onHomeLayoutImported(event as object)
+    res = event.getData()
+    profileId = Str_orEmpty(m.hlImport.request.profileId)
+    m.hlImport = invalid
+    if res = invalid or Type(res) <> "roAssociativeArray" then return
+    if res.retire = invalid then return
+    if not res.retire then return
+    session = m.global.session
+    if session = invalid or Str_orEmpty(session.profileId) <> profileId then return
+    Settings_retireHomeLayout()
+    if m.top.active and not m.loading then load()
 end sub

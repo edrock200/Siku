@@ -533,5 +533,6 @@
   "→ picks values · Back applies": "→ izvēlas vērtības · Atpakaļ lieto",
   "↓ More below": "↓ Vairāk apakšā",
   "Play Next Up · {0}": "Atskaņot nākamo epizodi · {0}",
-  "Allow requests: {0}": "Atļaut pieprasījumus: {0}"
+  "Allow requests: {0}": "Atļaut pieprasījumus: {0}",
+  "Siku couldn't save the Home rows.": "Siku neizdevās saglabāt sadaļas „Sākums” rindas."
 }

@@ -3,6 +3,14 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.35.0
+
+December 16, 2026.
+
+**Changed**
+- **Your Home layout follows your profile everywhere:** the rows you hide or reorder in *Settings › General › Home Sections* are now saved to your profile on the Silo server instead of on this Roku. They apply on every device that profile uses, and your server's administrator sees them too. Changes still save the moment you make them; if one can't be saved, the editor says so and shows the rows the server has.
+- **Your old layout comes along:** the first time you open Home after updating, a layout you set on this Roku before is moved to your profile, unless the profile already has one on the server.
+
 ## v0.34.0
 
 December 16, 2026.

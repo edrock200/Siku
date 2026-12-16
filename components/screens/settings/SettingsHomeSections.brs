@@ -1,7 +1,9 @@
-' Home Sections editor (Android TV TvHomeSectionsEditor): a full-screen overlay of the populated
+' Home Sections editor (Android TV TvHomeSectionsEditor): a full-screen overlay of the profile's
 ' Home rows with an eye button per row (visible / hidden) and, in edit mode, move up / move down
-' buttons. The layout is device-local per server + profile, saved in prefs.homeLayouts
-' (Settings_homeLayout) and applied by HomePage through Settings_arrangeSections.
+' buttons. The rows are the profile's layout on the server (Silo Android #664; HomeLayout.brs,
+' HomeLayoutTask), so a change applies to this profile on every device: each change is saved at
+' once (one save at a time; a change made meanwhile goes with the next), a failed save shows what
+' the server has and says so, and Home reads again after every save.
 ' Included by SettingsScreen.xml; shares the screen's m scope.
 ' SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -21,7 +23,16 @@ sub Hs_init()
     m.hsEditing = false
     m.hsLoading = false
     m.hsError = ""
-    m.hsSections = []
+    m.hsSections = []     ' the rows listed (HomeLayout_eligible)
+    m.hsAll = []          ' every row of the profile's layout, as edited here
+    m.hsConfirmed = []    ' the rows the server last confirmed
+    m.hsScoped = false
+    m.hsLibTypes = {}
+    m.hsPending = invalid ' an edit not sent yet
+    m.hsSending = invalid ' the edit being saved
+    m.hsSaveError = false
+    m.hsCloseAfterSave = false
+    m.hsSeq = 0
     m.hsRow = -1          ' -1 = header buttons, else a section row
     m.hsCol = 1           ' header: 0 Edit, 1 Done; row: [up, down,] eye
     m.hsWidth = 1120
@@ -35,35 +46,142 @@ sub Hs_open()
     m.hsSections = []
     m.hsLoading = true
     m.hsError = ""
+    m.hsSaveError = false
+    m.hsCloseAfterSave = false
     m.hsEditor.visible = true
     Hs_render()
-    Api_get("/api/v2/home/sections", { image_size: "medium" }, "Hs_onSections")
+    ' Read on every open: another device or the admin may have changed the layout. A save still
+    ' running from the last open finishes first (its answer then reloads).
+    if m.hsSending <> invalid or m.hsPending <> invalid then return
+    Hs_load()
+end sub
+
+sub Hs_load()
+    session = m.global.session
+    req = { op: "load", profileId: Str_orEmpty(session.profileId) }
+    legacy = Settings_legacyHomeLayout()
+    if legacy <> invalid then req.legacy = legacy
+    Hs_run(req)
+end sub
+
+sub Hs_run(req as object)
+    m.hsSeq = m.hsSeq + 1
+    req.seq = m.hsSeq
+    t = CreateObject("roSGNode", "HomeLayoutTask")
+    t.observeFieldScoped("result", "Hs_onResult")
+    t.request = req
+    m.hsTask = t
+    t.control = "RUN"
 end sub
 
 sub Hs_close()
+    ' Changes still saving finish first; a failed one keeps the editor open with the reason.
+    if m.hsSending <> invalid or m.hsPending <> invalid then
+        m.hsCloseAfterSave = true
+        return
+    end if
     m.hsVisible = false
     m.hsEditor.visible = false
     m.top.setFocus(true)
 end sub
 
-sub Hs_onSections(event as object)
-    resp = Api_result(event)
+sub Hs_onResult(event as object)
+    res = event.getData()
+    if res = invalid or Type(res) <> "roAssociativeArray" then return
+    if Str_orEmpty(res.op) = "save" then
+        Hs_onSaved(res)
+        return
+    end if
+    if res.seq <> m.hsSeq then return
     m.hsLoading = false
-    if not resp.ok or Type(resp.data) <> "roAssociativeArray" then
-        m.hsError = Api_errorText(resp)
+    if HomeLayout_bool(res.retire) then Settings_retireHomeLayout()
+    if not HomeLayout_bool(res.ok) then
+        m.hsError = "load"
+        Diag_log(Diag_join(["[siku-settings] home rows read failed status=", res.status, " code=", res.code]))
     else
-        ' Every populated row, including hidden ones, in this Roku's saved order.
-        list = []
-        for each s in Settings_arrangeSections(Arr_or(resp.data.sections), true)
-            items = Arr_or(s.items)
-            total = Int(Content_numOr(s.total_count, 0))
-            if items.Count() > total then total = items.Count()
-            if total > 0 then list.Push({ id: Str_orEmpty(s.id), title: Str_orEmpty(s.title), count: total })
-        end for
-        m.hsSections = list
+        m.hsError = ""
+        m.hsScoped = HomeLayout_bool(res.scoped)
+        m.hsLibTypes = res.libTypes
+        if Type(m.hsLibTypes) <> "roAssociativeArray" then m.hsLibTypes = {}
+        m.hsConfirmed = res.rows
+        Hs_setRows(res.rows)
+        Diag_log(Diag_join(["[siku-settings] home rows read rows=", m.hsAll.Count(), " listed=", m.hsSections.Count(), " scoped=", Hs_yn(m.hsScoped)]))
     end if
     if not m.hsVisible then return
     Hs_render()
+end sub
+
+function Hs_yn(v as dynamic) as string
+    if HomeLayout_bool(v) then return "yes"
+    return "no"
+end function
+
+' The rows shown: every row of the layout but those of reading libraries (kept in place for moves).
+sub Hs_setRows(rows as object)
+    m.hsAll = []
+    m.hsSections = []
+    for each r in rows
+        row = AA_copy(r)
+        m.hsAll.Push(row)
+        if HomeLayout_eligible(row, m.hsLibTypes) then m.hsSections.Push(row)
+    end for
+end sub
+
+' ---------- Saving ----------
+
+' A change made here: shown at once, saved after any save still running.
+sub Hs_change(edit as object)
+    m.hsSaveError = false
+    m.hsPending = HomeLayout_followedBy(m.hsPending, edit)
+    Hs_sendNext()
+end sub
+
+sub Hs_sendNext()
+    if m.hsSending <> invalid or m.hsPending = invalid then return
+    m.hsSending = m.hsPending
+    m.hsPending = invalid
+    session = m.global.session
+    Hs_run({ op: "save", profileId: Str_orEmpty(session.profileId), rows: m.hsConfirmed, scoped: m.hsScoped, edit: m.hsSending })
+end sub
+
+sub Hs_onSaved(res as object)
+    sent = m.hsSending
+    m.hsSending = invalid
+    if HomeLayout_bool(res.ok) then
+        m.hsConfirmed = res.rows
+        m.global.homeDirty = true
+        ' Nothing newer waits: show what the server confirmed (it may differ in ties).
+        if m.hsPending = invalid then Hs_setRows(res.rows)
+    else if m.hsPending <> invalid then
+        ' A later change carries this one with it.
+        m.hsPending = HomeLayout_followedBy(sent, m.hsPending)
+        if Type(res.readBack) = "roArray" then m.hsConfirmed = res.readBack
+    else
+        m.hsSaveError = true
+        Diag_log(Diag_join(["[siku-settings] home rows save failed status=", res.status, " code=", res.code, "; showing the server's rows"]))
+        before = m.hsConfirmed
+        if Type(res.readBack) = "roArray" then
+            m.hsConfirmed = res.readBack
+            if not HomeLayout_sameLayout(before, res.readBack) then m.global.homeDirty = true
+        end if
+        Hs_setRows(m.hsConfirmed)
+    end if
+    Hs_sendNext()
+    if m.hsSending = invalid and m.hsCloseAfterSave then
+        m.hsCloseAfterSave = false
+        if not m.hsSaveError then
+            Hs_close()
+            return
+        end if
+    end if
+    if m.hsVisible then
+        ' An editor opened while this save ran reads the layout now.
+        if m.hsLoading and m.hsSending = invalid then
+            Hs_load()
+            return
+        end if
+        Hs_render()
+    end if
 end sub
 
 ' ---------- Rendering ----------
@@ -177,7 +295,7 @@ sub Hs_render()
         y = 0
         for i = 0 to m.hsSections.Count() - 1
             sec = m.hsSections[i]
-            hidden = Settings_sectionHidden(sec.id)
+            hidden = sec.hidden
             row = m.hsRows.createChild("Group")
             row.translation = [0, y]
             bg = row.createChild("Poster")
@@ -191,13 +309,14 @@ sub Hs_render()
             rring.width = w
             rring.height = 84
             title = row.createChild("Label")
-            title.text = sec.title
+            title.text = Hs_title(sec)
             title.color = "0xEDEDEDFF"
             Label_setFont(title, "medium", 26)
             title.translation = [24, 12]
             title.width = w - 24 - 260
             countLbl = row.createChild("Label")
-            countLbl.text = TxP("1 item", "{0} items", sec.count)
+            countLbl.text = Tx("Shown on Home")
+            if hidden then countLbl.text = Tx("Hidden from Home")
             countLbl.color = "0xEDEDED9E"
             Label_setFont(countLbl, "regular", 22)
             countLbl.translation = [24, 46]
@@ -227,7 +346,9 @@ sub Hs_render()
             m.hsRowNodes.Push({ node: row, buttons: buttons, title: title })
             y = y + 92
         end for
-        if m.hsEditing then
+        if m.hsSaveError then
+            m.hsFooter.text = Tx("Siku couldn't save the Home rows.")
+        else if m.hsEditing then
             m.hsFooter.text = Tx("Use the arrow buttons to move rows. The new order saves immediately.")
         else
             m.hsFooter.text = Tx("Open eye: visible on Home. Closed eye: hidden. Hidden rows leave no gap.")
@@ -282,12 +403,12 @@ sub Hs_announce()
     cols = m.hsRowNodes[m.hsRow].buttons.Count()
     if m.hsCol = cols - 1 then
         state = Tx("shown on Home")
-        if Settings_sectionHidden(sec.id) then state = Tx("hidden from Home")
-        A11y_say("hs:eye:" + sec.id, sec.title + ", " + state, "button", m.hsRow, m.hsSections.Count(), m.hsEditor)
+        if sec.hidden then state = Tx("hidden from Home")
+        A11y_say("hs:eye:" + sec.id, Hs_title(sec) + ", " + state, "button", m.hsRow, m.hsSections.Count(), m.hsEditor)
     else if m.hsCol = 0 then
-        A11y_say("hs:up:" + sec.id, TxF("Move {0} up", [sec.title]), "button", -1, 0, m.hsEditor)
+        A11y_say("hs:up:" + sec.id, TxF("Move {0} up", [Hs_title(sec)]), "button", -1, 0, m.hsEditor)
     else
-        A11y_say("hs:down:" + sec.id, TxF("Move {0} down", [sec.title]), "button", -1, 0, m.hsEditor)
+        A11y_say("hs:down:" + sec.id, TxF("Move {0} down", [Hs_title(sec)]), "button", -1, 0, m.hsEditor)
     end if
 end sub
 
@@ -352,7 +473,11 @@ sub Hs_activate()
     sec = m.hsSections[m.hsRow]
     cols = Hs_colCount()
     if m.hsCol = cols - 1 then
-        Settings_setSectionHidden(sec.id, not Settings_sectionHidden(sec.id))
+        sec.hidden = not sec.hidden
+        hidden = {}
+        hidden[sec.id] = sec.hidden
+        Diag_log(Diag_join(["[siku-settings] home rows ", Hs_hideWord(sec.hidden), " row=", sec.id]))
+        Hs_change({ order: invalid, hidden: hidden })
         Hs_render()
     else if m.hsEditing then
         offset = 1
@@ -362,11 +487,26 @@ sub Hs_activate()
         swapped = m.hsSections[target]
         m.hsSections[target] = sec
         m.hsSections[m.hsRow] = swapped
-        ids = []
+        ' Rows of reading libraries keep their places; the listed rows take the new order around them.
+        listed = {}
         for each s in m.hsSections
-            ids.Push(s.id)
+            listed[s.id] = true
         end for
-        Settings_setSectionOrder(ids)
+        n = 0
+        all = []
+        ids = []
+        for each r in m.hsAll
+            pick = r
+            if listed.DoesExist(r.id) then
+                pick = m.hsSections[n]
+                n = n + 1
+            end if
+            all.Push(pick)
+            ids.Push(pick.id)
+        end for
+        m.hsAll = all
+        Diag_log(Diag_join(["[siku-settings] home rows moved row=", sec.id, " to ", target + 1, " of ", m.hsSections.Count()]))
+        Hs_change({ order: ids, hidden: {} })
         ' Focus follows the moved row; at either end the only usable arrow is the other one.
         m.hsRow = target
         if target = 0 then m.hsCol = 1
@@ -374,3 +514,13 @@ sub Hs_activate()
         Hs_render()
     end if
 end sub
+
+' A row's name in the interface language (the server's home.section.* key when it sent one).
+function Hs_title(sec as object) as string
+    return TxKey(sec.title_key, sec.title_args, Str_orEmpty(sec.title))
+end function
+
+function Hs_hideWord(hidden as boolean) as string
+    if hidden then return "hidden"
+    return "shown"
+end function

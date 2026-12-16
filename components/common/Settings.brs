@@ -623,21 +623,14 @@ function Settings_withoutHiddenLibraries(libraries as object) as object
     return out
 end function
 
-' ---------- Home Sections layout (device-local, like Android TV's TvHomeSectionPreferences) ----------
-' Kept per server + profile (Settings_identity), as Android keys its store by server, account and
-' profile (android.homeSections.v1.<server>.<account><profile>): prefs.homeLayouts is a list of
-' { key, hidden, order }, the most recently changed first, at most Settings_homeLayoutsMax() entries
-' and Settings_homeLayoutsBudget() bytes of JSON (the prefs share the 16 KB registry with the accounts). Builds before that kept one layout for the whole Roku in
-' prefs.hiddenSections / prefs.sectionOrder; the first profile to change its layout inherits those
-' lists, and they are then dropped, so the other profiles start from the server's order.
-
-function Settings_homeLayoutsMax() as integer
-    return 8
-end function
-
-function Settings_homeLayoutsBudget() as integer
-    return 2500
-end function
+' ---------- Home Sections layout: this Roku's copy from before the server kept it ----------
+' Since Silo Android #664 the profile's Home row order and hidden rows live on the server
+' (HomeLayout.brs, HomeLayoutTask): the server orders and hides /api/v2/home/sections. Builds before
+' that kept them on this Roku per server + profile (Settings_identity) in prefs.homeLayouts, a list
+' of { key, hidden, order } (and before those, one device-wide prefs.hiddenSections /
+' prefs.sectionOrder that the first profile inherits). That copy still arranges Home until it is
+' imported once to a profile that never arranged its Home on the server, or dropped when the profile
+' already did (Settings_retireHomeLayout); nothing writes it any more.
 
 ' The layout { hidden, order } for `key` in `prefs` (pure; tests/test_home_layout.py).
 function Settings_homeLayoutFor(prefs as dynamic, key as string) as object
@@ -651,31 +644,27 @@ function Settings_homeLayoutFor(prefs as dynamic, key as string) as object
     return { hidden: Arr_or(prefs.hiddenSections), order: Arr_or(prefs.sectionOrder) }
 end function
 
-' prefs.homeLayouts with `key`'s layout replaced and moved first, capped (pure).
-function Settings_homeLayoutsWith(prefs as dynamic, key as string, hl as object) as object
-    out = [{ key: key, hidden: Arr_or(hl.hidden), order: Arr_or(hl.order) }]
-    old = []
-    if prefs <> invalid and Type(prefs) = "roAssociativeArray" then old = Arr_or(prefs.homeLayouts)
-    for i = 0 to old.Count() - 1
-        e = old[i]
-        if out.Count() >= Settings_homeLayoutsMax() then exit for
-        if Type(e) = "roAssociativeArray" and Str_orEmpty(e.key) <> key and Str_orEmpty(e.key) <> "" then out.Push(e)
-    end for
-    ' Over the byte budget the layouts changed longest ago go first; this one always stays.
-    while out.Count() > 1 and Len(FormatJson(out)) > Settings_homeLayoutsBudget()
-        out.Pop()
-    end while
-    return out
-end function
-
 function Settings_homeLayout() as object
     return Settings_homeLayoutFor(Settings_prefs(), Settings_identity())
 end function
 
-sub Settings_saveHomeLayout(hl as object)
+' This profile's layout from before, or invalid when there is none to import.
+function Settings_legacyHomeLayout() as dynamic
+    hl = Settings_homeLayout()
+    if hl.hidden.Count() = 0 and hl.order.Count() = 0 then return invalid
+    return hl
+end function
+
+' The local copy is imported (or the server already had a layout): Home follows the server alone.
+sub Settings_retireHomeLayout()
     p = AA_copy(Settings_prefs())
-    p.homeLayouts = Settings_homeLayoutsWith(p, Settings_identity(), hl)
-    ' The device-wide lists now belong to this profile only.
+    key = Settings_identity()
+    kept = []
+    for each e in Arr_or(p.homeLayouts)
+        if Type(e) = "roAssociativeArray" and Str_orEmpty(e.key) <> key then kept.Push(e)
+    end for
+    p.homeLayouts = kept
+    ' The device-wide lists of an older build belonged to the first profile to use them.
     p.hiddenSections = []
     p.sectionOrder = []
     Prefs_save(p)
@@ -722,47 +711,6 @@ function Settings_arrangeSections(sections as object, includingHidden = false as
     end for
     return out
 end function
-
-function Settings_sectionHidden(sectionId as string) as boolean
-    for each h in Settings_homeLayout().hidden
-        if Str_orEmpty(h) = sectionId then return true
-    end for
-    return false
-end function
-
-sub Settings_setSectionHidden(sectionId as string, hidden as boolean)
-    hl = Settings_homeLayout()
-    list = []
-    for each h in hl.hidden
-        if Str_orEmpty(h) <> sectionId then list.Push(h)
-    end for
-    if hidden then list.Push(sectionId)
-    hl.hidden = list
-    Settings_saveHomeLayout(hl)
-end sub
-
-' Replaces the order of the known rows, keeping remembered rows that are absent right now.
-sub Settings_setSectionOrder(sectionIds as object)
-    hl = Settings_homeLayout()
-    seen = {}
-    list = []
-    for each id in sectionIds
-        sid = Str_orEmpty(id)
-        if sid <> "" and not seen.DoesExist(sid) then
-            seen[sid] = true
-            list.Push(sid)
-        end if
-    end for
-    for each id in hl.order
-        sid = Str_orEmpty(id)
-        if sid <> "" and not seen.DoesExist(sid) then
-            seen[sid] = true
-            list.Push(sid)
-        end if
-    end for
-    hl.order = list
-    Settings_saveHomeLayout(hl)
-end sub
 
 ' ---------- Option tables (ported from the shared Kotlin models) ----------
 
