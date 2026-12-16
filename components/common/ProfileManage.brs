@@ -143,6 +143,9 @@ function ProfileManage_describe(body as object) as string
     end if
     if body.DoesExist("max_content_rating") then parts.Push("rating")
     if body.DoesExist("library_restrictions_enabled") then parts.Push("libraries")
+    if body.DoesExist("requests_allowed") then
+        if body["requests_allowed"] = true then parts.Push("requests=on") else parts.Push("requests=off")
+    end if
     if body.DoesExist("avatar") then
         if body["avatar"] = "" then parts.Push("avatar=clear") else parts.Push("avatar=farm")
     end if
@@ -152,6 +155,35 @@ function ProfileManage_describe(body as object) as string
         out = out + parts[i]
     end for
     return out
+end function
+
+' Allow requests (Silo Android #610): the profile forms offer it only while GET /api/v2/profiles lists
+' requests_allowed_supported: true; a profile without the field allows requests (the server's default).
+function ProfileManage_requestsSupported(data as dynamic) as boolean
+    if Type(data) <> "roAssociativeArray" then return false
+    return ProfileManage_flag(data.requests_allowed_supported)
+end function
+
+function ProfileManage_requestsAllowed(profile as dynamic) as boolean
+    if Type(profile) <> "roAssociativeArray" then return true
+    v = profile.requests_allowed
+    if Type(v) = "Boolean" or Type(v) = "roBoolean" then return v
+    return true
+end function
+
+' Allow requests after Child Profile changes (ProfileAccessLimits.withChild): turning Child on turns
+' it off unless the viewer set it by hand; turning Child off goes back to the default, allowed.
+function ProfileManage_requestsAfterChild(child as boolean, allowed as boolean, touched as boolean) as boolean
+    if not child then return true
+    return allowed and touched
+end function
+
+' What an edit sends as requests_allowed: invalid (left out) when the server does not take it or the
+' switch did not change, so a form opened before someone else blocked the profile never lifts it.
+function ProfileManage_requestsEditValue(supported as boolean, loaded as dynamic, allowed as boolean) as dynamic
+    if not supported then return invalid
+    if allowed = ProfileManage_requestsAllowed(loaded) then return invalid
+    return allowed
 end function
 
 function ProfileManage_flag(v as dynamic) as boolean

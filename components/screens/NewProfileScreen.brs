@@ -9,6 +9,7 @@ sub init()
     m.nameField = m.top.findNode("nameField")
     m.pinField = m.top.findNode("pinField")
     m.childButton = m.top.findNode("childButton")
+    m.requestsButton = m.top.findNode("requestsButton")
     m.errorLabel = m.top.findNode("error")
     m.buttonsGroup = m.top.findNode("buttons")
     m.createButton = m.top.findNode("createButton")
@@ -26,10 +27,14 @@ sub init()
     m.createButton.observeField("buttonSelected", "onCreate")
     m.cancelButton.observeField("buttonSelected", "onCancel")
     m.childButton.observeField("buttonSelected", "onChildToggle")
+    m.requestsButton.observeField("buttonSelected", "onRequestsToggle")
     m.createButton.observeField("width", "layoutButtons")
     m.cancelButton.observeField("width", "layoutButtons")
 
     m.child = false
+    m.requestsSupported = false   ' the profile list says requests_allowed_supported
+    m.requestsAllowed = true
+    m.requestsTouched = false
     m.primary = invalid
     m.primaryToken = ""
     ' Opened from the picker's manage mode (Silo Android TV's Add profile tile): the primary profile
@@ -81,6 +86,9 @@ sub onProfiles(event as object)
     end if
     m.primary = p
     showAvatars(FarmAv_supported(resp.data))
+    m.requestsSupported = ProfileManage_requestsSupported(resp.data)
+    m.requestsButton.visible = m.requestsSupported
+    renderRequests()
     params = m.top.params
     if params <> invalid and Type(params.manager) = "roAssociativeArray" then
         m.fromPicker = true
@@ -226,7 +234,23 @@ end sub
 sub onChildToggle()
     if m.state <> "form" then return
     m.child = not m.child
+    m.requestsAllowed = ProfileManage_requestsAfterChild(m.child, m.requestsAllowed, m.requestsTouched)
+    if not m.child then m.requestsTouched = false
     renderChild()
+    renderRequests()
+end sub
+
+sub renderRequests()
+    state = Tx("Off")
+    if m.requestsAllowed then state = Tx("On")
+    m.requestsButton.text = TxF("Allow requests: {0}", [state])
+end sub
+
+sub onRequestsToggle()
+    if m.state <> "form" then return
+    m.requestsAllowed = not m.requestsAllowed
+    m.requestsTouched = true
+    renderRequests()
 end sub
 
 sub showError(msg as string)
@@ -263,7 +287,8 @@ sub onCreate()
     avatar = ""
     if m.farm then avatar = Str_orEmpty(m.avatarPicker.selected)
     if avatar <> "" then body["avatar"] = avatar
-    Diag_log("[siku-profiles] add profile: create sent child=" + Session_boolWord(m.child) + " pin=" + Session_boolWord(pin <> "") + " avatar=" + Session_boolWord(avatar <> ""))
+    if m.requestsSupported then body["requests_allowed"] = m.requestsAllowed
+    Diag_log("[siku-profiles] add profile: create sent child=" + Session_boolWord(m.child) + " pin=" + Session_boolWord(pin <> "") + " avatar=" + Session_boolWord(avatar <> "") + " requests=" + Session_boolWord(m.requestsSupported and m.requestsAllowed))
     Api_call({ method: "POST", path: "/api/v2/profiles", body: body, profile: false, headers: headers, timeout: 20 }, "onCreated")
 end sub
 
@@ -327,14 +352,17 @@ end sub
 ' ---------- Focus and keys ----------
 
 function focusOrder() as object
-    if m.farm then return ["avatar", "name", "pin", "child", "create"]
-    return ["name", "pin", "child", "create"]
+    out = ["name", "pin", "child", "create"]
+    if m.requestsSupported then out = ["name", "pin", "child", "requests", "create"]
+    if m.farm then out.Unshift("avatar")
+    return out
 end function
 
 function nodeFor(k as string) as object
     if k = "name" then return m.nameField
     if k = "pin" then return m.pinField
     if k = "child" then return m.childButton
+    if k = "requests" then return m.requestsButton
     if k = "cancel" then return m.cancelButton
     if k = "avatar" then return m.avatarPicker
     return m.createButton

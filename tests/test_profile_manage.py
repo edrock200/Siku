@@ -149,5 +149,26 @@ class Outcomes(unittest.TestCase):
         ])
 
 
+
+class AllowRequests(unittest.TestCase):
+    """Silo Android #610: Allow requests on the profile forms while the server lists requests_allowed_supported."""
+
+    def test_cases(self):
+        check_cases(self, FILES, [
+            ("supported", "ProfileManage_requestsSupported", [{"items": [], "requests_allowed_supported": True}], True),
+            ("an older server", "ProfileManage_requestsSupported", [{"items": []}], False),
+            ("a string is not true", "ProfileManage_requestsSupported", [{"requests_allowed_supported": "true"}], False),
+            ("blocked profile", "ProfileManage_requestsAllowed", [{"requests_allowed": False}], False),
+            ("missing field: allowed", "ProfileManage_requestsAllowed", [{"id": "p"}], True),
+            ("child on turns it off", "ProfileManage_requestsAfterChild", [True, True, False], False),
+            ("child on keeps a hand-set on", "ProfileManage_requestsAfterChild", [True, True, True], True),
+            ("child off: allowed again", "ProfileManage_requestsAfterChild", [False, False, True], True),
+            ("edit unchanged: left out", "ProfileManage_requestsEditValue", [True, {"requests_allowed": True}, True], None),
+            ("edit blocks", "ProfileManage_requestsEditValue", [True, {"requests_allowed": True}, False], False),
+            ("edit lifts a block", "ProfileManage_requestsEditValue", [True, {"requests_allowed": False}, True], True),
+            ("older server: never sent", "ProfileManage_requestsEditValue", [False, {}, False], None),
+            ("describe", "ProfileManage_describe", [{"name": "x", "requests_allowed": False}], "name,requests=off"),
+        ])
+
 if __name__ == "__main__":
     unittest.main()

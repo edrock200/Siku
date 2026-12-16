@@ -3,6 +3,17 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.33.0
+
+December 16, 2026.
+
+**New**
+- **"Is now available" notifications:** when a movie or show on your watchlist arrives, your inbox says so ("Glass City is now available"), and opening it takes you to the title. Long names wrap onto a second line instead of being cut off.
+- **Allow requests on profiles:** when your Silo server supports it, New Profile and Edit Profile have an *Allow requests* switch, so the account's main profile can stop a profile from browsing and requesting titles that are not in the library. Turning on Child Profile switches it off unless you set it yourself.
+
+**Changed**
+- **Audio language "Original language":** the empty audio language choice is now called *Original language*, which is what your server plays when no language is set. The list leads with it, followed by *Use profile setting* and the languages. A choice of "Original language" saved on another device now shows as such instead of as an unknown language.
+
 ## v0.32.0
 
 December 15, 2026.

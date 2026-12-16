@@ -11,6 +11,7 @@ sub init()
     m.pinButton = m.top.findNode("pinButton")
     m.removePinButton = m.top.findNode("removePinButton")
     m.childButton = m.top.findNode("childButton")
+    m.requestsButton = m.top.findNode("requestsButton")
     m.errorLabel = m.top.findNode("error")
     m.saveButton = m.top.findNode("saveButton")
     m.cancelButton = m.top.findNode("cancelButton")
@@ -27,6 +28,7 @@ sub init()
     m.pinButton.observeField("buttonSelected", "onPinButton")
     m.removePinButton.observeField("buttonSelected", "onRemovePin")
     m.childButton.observeField("buttonSelected", "onChildToggle")
+    m.requestsButton.observeField("buttonSelected", "onRequestsToggle")
     m.saveButton.observeField("buttonSelected", "onSave")
     m.cancelButton.observeField("buttonSelected", "onCancel")
     m.deleteButton.observeField("buttonSelected", "onDeleteAsked")
@@ -41,6 +43,9 @@ sub init()
     m.loaded = invalid       ' the profile as listed
     m.primary = invalid
     m.child = false
+    m.requestsSupported = false
+    m.requestsAllowed = true
+    m.requestsTouched = false
     m.pinMode = "keep"       ' keep | set | remove
     m.newPin = ""
     m.canDelete = false
@@ -127,6 +132,10 @@ sub onProfiles(event as object)
     showAvatars(FarmAv_supported(resp.data))
     m.avatarPicker.selected = Str_orEmpty(m.loaded.avatar)
     m.child = ProfileManage_flag(m.loaded.is_child)
+    m.requestsSupported = ProfileManage_requestsSupported(resp.data)
+    m.requestsAllowed = ProfileManage_requestsAllowed(m.loaded)
+    m.requestsButton.visible = m.requestsSupported
+    renderRequests()
     m.canDelete = ProfileManage_canDelete(m.loaded)
     m.deleteButton.visible = m.canDelete
     Diag_log("[siku-profiles] edit: shown primary=" + Session_boolWord(ProfileManage_flag(m.loaded.is_primary)) + " has_pin=" + Session_boolWord(ProfileManage_flag(m.loaded.has_pin)) + " child=" + Session_boolWord(m.child) + " can_delete=" + Session_boolWord(m.canDelete) + " primary_token=" + Session_boolWord(m.manager.token <> ""))
@@ -176,7 +185,7 @@ sub showAvatars(on as boolean)
         Api_call({ method: "GET", path: FarmAv_catalogPath(I18n_tagOf(I18n_locale())), profile: false, timeout: 10 }, "onAvatarCatalog")
         m.title.translation = [0, 80]
         m.subtitle.translation = [0, 158]
-        m.fields.translation = [0, 130]
+        m.fields.translation = [0, 120]
     else
         m.title.translation = [0, 120]
         m.subtitle.translation = [0, 198]
@@ -222,7 +231,7 @@ sub layoutButtons()
     x = (1920 - w) \ 2
     m.saveButton.translation = [x, 0]
     m.cancelButton.translation = [x + m.saveButton.width + gap, 0]
-    m.deleteButton.translation = [(1920 - m.deleteButton.width) \ 2, 836]
+    m.deleteButton.translation = [(1920 - m.deleteButton.width) \ 2, 856]
 end sub
 
 sub showError(msg as string)
@@ -250,7 +259,28 @@ end sub
 sub onChildToggle()
     if m.state <> "form" then return
     m.child = not m.child
+    if m.child then
+        m.requestsAllowed = ProfileManage_requestsAfterChild(true, m.requestsAllowed, m.requestsTouched)
+    else
+        ' Child off goes back to what the profile had (Android TV resets the limits it filled).
+        m.requestsAllowed = ProfileManage_requestsAllowed(m.loaded)
+        m.requestsTouched = false
+    end if
     renderChild()
+    renderRequests()
+end sub
+
+sub renderRequests()
+    state = Tx("Off")
+    if m.requestsAllowed then state = Tx("On")
+    m.requestsButton.text = TxF("Allow requests: {0}", [state])
+end sub
+
+sub onRequestsToggle()
+    if m.state <> "form" then return
+    m.requestsAllowed = not m.requestsAllowed
+    m.requestsTouched = true
+    renderRequests()
 end sub
 
 sub onCancel()
@@ -294,6 +324,8 @@ sub onSave()
     end if
     showError("")
     m.body = ProfileManage_updateBody(m.loaded, name, m.pinMode, m.newPin, m.child)
+    req = ProfileManage_requestsEditValue(m.requestsSupported, m.loaded, m.requestsAllowed)
+    if req <> invalid then m.body["requests_allowed"] = req
     ' The picture only when it changed (TvEditProfileViewModel); "" clears it.
     if m.farm then
         avatar = FarmAv_editValue(m.loaded.avatar, Str_orEmpty(m.avatarPicker.selected))
@@ -541,6 +573,7 @@ function nodeFor(k as string) as object
     if k = "pin" then return m.pinButton
     if k = "removePin" then return m.removePinButton
     if k = "child" then return m.childButton
+    if k = "requests" then return m.requestsButton
     if k = "cancel" then return m.cancelButton
     if k = "delete" then return m.deleteButton
     if k = "avatar" then return m.avatarPicker
@@ -550,6 +583,7 @@ end function
 ' Rows top to bottom; the second item of a row is reached with Right.
 function focusRows() as object
     rows = [["name"], ["pin", "removePin"], ["child"], ["save", "cancel"]]
+    if m.requestsSupported then rows = [["name"], ["pin", "removePin"], ["child"], ["requests"], ["save", "cancel"]]
     if m.farm then rows.Unshift(["avatar"])
     if m.canDelete then rows.Push(["delete"])
     return rows

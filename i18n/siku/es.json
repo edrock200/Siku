@@ -415,5 +415,6 @@
   "{0}–{1} of {2}": "{0}–{1} de {2}",
   "Credits skipped": "Créditos omitidos",
   "Watch Credits": "Ver créditos",
-  "Play Next Up · {0}": "Reproducir Próximos · {0}"
+  "Play Next Up · {0}": "Reproducir Próximos · {0}",
+  "Allow requests: {0}": "Permitir solicitudes: {0}"
 }

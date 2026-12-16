@@ -87,11 +87,18 @@ sub layout()
     textH = 45
     subH = 0
     if m.subtitle.text <> "" then
+        m.titleLabel.wrap = false
+        m.titleLabel.maxLines = 1
         m.subtitle.visible = true
         subH = 41
         if Label_height(m.subtitle) > 60 then subH = 82
         textH = textH + 8 + subH
     else
+        ' A card without a subtitle ("<title> is now available") carries its whole message in the
+        ' title, so it wraps to two lines (Silo Android #662).
+        m.titleLabel.wrap = true
+        m.titleLabel.maxLines = 2
+        if Label_height(m.titleLabel) > 60 then textH = 90
         m.subtitle.visible = false
     end if
 

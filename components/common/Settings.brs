@@ -891,9 +891,35 @@ function Settings_languageFloor() as object
     return ["ar", "bn", "bg", "zh", "hr", "cs", "da", "nl", "en", "fi", "fr", "de", "el", "he", "hi", "hu", "id", "it", "ja", "ko", "ms", "no", "fa", "pl", "pt", "ro", "ru", "sk", "sl", "es", "sv", "ta", "te", "th", "tr", "uk", "vi"]
 end function
 
+' The audio language that means "each title's original language" (settings manifest revision 9).
+function Settings_originalLanguage() as string
+    return "x-silo-original"
+end function
+
+' x-silo-original, its legacy spelling and Jellyfin's OriginalLanguage, lower-cased (LanguageOptions.kt).
+function Settings_originalLanguageAliases() as object
+    return ["x-silo-original", "original", "originallanguage"]
+end function
+
+function Settings_isOriginalLanguage(v as dynamic) as boolean
+    t = LCase(Str_orEmpty(v).Trim())
+    for each a in Settings_originalLanguageAliases()
+        if t = a then return true
+    end for
+    return false
+end function
+
+' The picker's current value for the audio language: an alias reads as x-silo-original.
+function Settings_audioLanguagePick(v as dynamic) as string
+    t = Str_orEmpty(v).Trim()
+    if Settings_isOriginalLanguage(t) then return Settings_originalLanguage()
+    return t
+end function
+
 ' SettingPresentationMetadata.unsetLabel per key.
 function Settings_languageUnsetLabel(key as string) as string
-    if key = "playback.audio_language" then return Tx("No preference")
+    ' silo-server #6281: with no audio language the server plays each title's original language.
+    if key = "playback.audio_language" then return Tx("Original language")
     if key = "playback.subtitle_language" then return Tx("None")
     if key = "catalog.metadata_language" then return Tx("Library default")
     return Tx("Unset")
@@ -902,6 +928,7 @@ end function
 function Settings_languageLabel(tag as dynamic, key as string) as string
     t = Str_orEmpty(tag).Trim()
     if t = "" then return Settings_languageUnsetLabel(key)
+    if key = "playback.audio_language" and Settings_isOriginalLanguage(t) then return Settings_languageUnsetLabel(key)
     return Settings_languageName(t)
 end function
 
@@ -909,6 +936,14 @@ end function
 function Settings_languageOptions(key as string) as object
     out = [{ value: "", label: Settings_languageUnsetLabel(key) }]
     seen = {}
+    if key = "playback.audio_language" then
+        ' Silo Android #1217: Original language leads, stored as x-silo-original so this Roku can choose
+        ' it over the profile's language; "" goes back to the profile's choice.
+        out = [{ value: Settings_originalLanguage(), label: Settings_languageUnsetLabel(key) }, { value: "", label: Tx("Use profile setting") }]
+        for each a in Settings_originalLanguageAliases()
+            seen[a] = true
+        end for
+    end if
     current = Str_orEmpty(Settings_value(key, "")).Trim()
     all = []
     for each t in Settings_languageFloor()

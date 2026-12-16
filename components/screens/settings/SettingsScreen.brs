@@ -588,7 +588,7 @@ function rowCurrent(row as object) as dynamic
     else if id = "maxBitrate" then
         return Settings_maxBitrateKbps()
     else if id = "audioLanguage" then
-        return Str_orEmpty(Settings_value("playback.audio_language", ""))
+        return Settings_audioLanguagePick(Settings_value("playback.audio_language", ""))
     else if id = "showNextUp" then
         return Settings_nextUpPromptSeconds()
     else if id = "skipIntros" then

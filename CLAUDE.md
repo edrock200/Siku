@@ -433,6 +433,19 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   avatars true|false`, `edit: farm avatars true|false current=`, `avatar catalog categories= pictures=` / `avatar catalog unavailable status=N; using the bundled
   pictures`, `farm avatars category=<id>`, `farm avatar <id> picked=yes|no`, `create sent ... avatar=`, `save sent fields=...,avatar=farm|clear`. Mock: `--switch farm_avatars=1`,
   `farm_catalog=off|empty|bad|fail` (log `AVATAR CATALOG locale= mode=`, `FARM AVATAR <id>`, `PROFILE CREATE ... avatar=`, `PROFILE UPDATE fields=...,avatar=`).
+- Allow requests (Silo Android #610; `ProfileManage_requests*`, host tests `tests/test_profile_manage.py`): while GET
+  `/api/v2/profiles` lists `requests_allowed_supported: true`, New / Edit Profile show an Allow requests switch under Child
+  Profile. New sends `requests_allowed` (default on; Child on turns it off unless set by hand, Child off resets it); Edit sends it
+  only when it differs from the loaded profile's (missing = allowed). Console: `create sent ... requests=`, `save sent
+  fields=...,requests=on|off`. Mock `--switch requests_allowed=1` (log `PROFILE CREATE ... requests=`, `PROFILE UPDATE ... requests=`).
+- Audio language Original language (Silo Android #1217, silo-server #6281; `Settings_isOriginalLanguage`,
+  `Settings_audioLanguagePick`, host tests `tests/test_audio_language.py`): the unset label is "Original language";
+  `x-silo-original`, `original` and `OriginalLanguage` read as it; the picker leads with `x-silo-original` (written at
+  `profile_device`), then "Use profile setting" ("" deletes the device row), then the languages. Siku has no local English
+  audio fallback (the server picks the track).
+- Watchlist notices (Silo Android #662, NotificationsScreen `cardModel`): `watchlist.available` reads "<series_title> is now
+  available" (or "A title on your watchlist is now available"), no subtitle, opens `series_id`; a row without a subtitle
+  wraps its title to two lines (NotificationRow). Mock `--switch watchlist_notices=1`.
 - Editions (Silo Android #899 / #1133 ecd342310, silo-roku 7bb02a9 / cbdaf13; `Edition.brs`, host tests `tests/test_edition.py`):
   Edition picks the cut and Version Auto a first-part file of that cut; both trust the server's order. The page opens on
   `last_edition_key`, then the edition of `last_file_id`, else the first edition in server order (`playback_variants`, else first

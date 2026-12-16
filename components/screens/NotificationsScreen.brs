@@ -223,6 +223,8 @@ end sub
 function cardModel(row as object, nowSec as integer) as object
     rawType = Str_orEmpty(row.type)
     isEpisode = rawType = "episode.available"
+    ' Silo Android #662: a title on the profile's watchlist arrived; series_id opens it (movie or series).
+    isWatchlist = rawType = "watchlist.available"
     seriesTitle = Str_orEmpty(row.series_title)
     episodeTitle = Str_orEmpty(row.episode_title)
     posterUrl = Str_orEmpty(row.poster_url)
@@ -236,6 +238,9 @@ function cardModel(row as object, nowSec as integer) as object
         if sxey <> "" then parts.Push(sxey)
         if episodeTitle <> "" then parts.Push(episodeTitle)
         subtitle = parts.Join(" • ")
+    else if isWatchlist then
+        ' The title already names the arrived item.
+        subtitle = ""
     else if episodeTitle <> "" then
         subtitle = episodeTitle
     else
@@ -245,6 +250,8 @@ function cardModel(row as object, nowSec as integer) as object
     if isEpisode then
         title = seriesTitle
         if title = "" then title = Tx("New episode available")
+    else if isWatchlist then
+        if seriesTitle <> "" then title = TxF("{0} is now available", [seriesTitle]) else title = Tx("A title on your watchlist is now available")
     else
         title = fallbackTitleForType(rawType)
     end if

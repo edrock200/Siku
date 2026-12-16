@@ -350,6 +350,10 @@ clears one); GET /mock/switch lists them.
                                  GET /api/v2/profiles/avatar-catalog answers three categories in a German-style
                                  order with labels marked by the locale (log AVATAR CATALOG locale= mode=);
                                  farm_catalog=off|empty|bad|fail answers 404 / no categories / malformed / 500.
+  watchlist_notices=1            the notifications inbox starts with three watchlist.available rows (Silo Android
+                                 #662): Glass City, a long series title, and one without a title
+  requests_allowed=1             the profile list says requests_allowed_supported (Silo Android #610): New / Edit
+                                 Profile show Allow requests; POST / PATCH keep requests_allowed (log requests=)
   profile_write=fail             PATCH and DELETE /api/v2/profiles/{id} answer 500 (after the primary check).
                                  Both act as the primary profile like POST; PATCH 409s a taken name, DELETE
                                  409s the primary (primary_profile_protected) and 404s once gone. A PIN set
@@ -3539,6 +3543,8 @@ class Handler(BaseHTTPRequestHandler):
                 body["max_profiles"] = limit
             if STATE["switches"].get("farm_avatars") in ("1", 1, True, "true"):
                 body["farm_avatars_supported"] = True
+            if STATE["switches"].get("requests_allowed") in ("1", 1, True, "true"):
+                body["requests_allowed_supported"] = True
             return self.send(200, body)
         m = re.match(r"^/api/v2/profiles/([^/]+)/verify-pin$", p)
         if m:
@@ -4432,6 +4438,16 @@ def notif_seed():
         if i >= 6 and i % 4 == 0:
             row["read_at"] = row["created_at"]
         rows.append(row)
+    # watchlist.available (Silo Android #662): a movie that arrived and a long-titled series, newest first.
+    if STATE["switches"].get("watchlist_notices") in ("1", 1, True, "true"):
+      rows[0:0] = [
+        {"id": "ntf-w01", "profile_id": "p1", "reason_flags": {"watchlist": True}, "read_at": None, "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 30)),
+         "type": "watchlist.available", "series_id": "movie:glass-city", "series_title": "Glass City", "library_id": "1"},
+        {"id": "ntf-w02", "profile_id": "p1", "reason_flags": {"watchlist": True}, "read_at": None, "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 60)),
+         "type": "watchlist.available", "series_id": "series:orbital", "series_title": "Orbital and the Very Long Title of the Chamber of Secrets", "library_id": "2"},
+        {"id": "ntf-w03", "profile_id": "p1", "reason_flags": {"watchlist": True}, "read_at": None, "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - 70)),
+         "type": "watchlist.available", "series_id": "movie:glass-city", "library_id": "1"},
+    ]
     STATE["notifs"] = rows
     return rows
 
@@ -4962,6 +4978,8 @@ def update_profile(h, pid, b):
         fields.append("libraries")
     if "avatar" in b:
         fields.append("avatar=clear" if not b["avatar"] else "avatar=" + str(b["avatar"]))
+    if "requests_allowed" in b:
+        fields.append("requests=on" if b["requests_allowed"] else "requests=off")
 
     def log(answer):
         line = "PROFILE UPDATE id=%s as=%s token=%s fields=%s answer=%s" % (
@@ -5006,6 +5024,8 @@ def update_profile(h, pid, b):
         edit["library_restrictions_enabled"] = bool(b["library_restrictions_enabled"])
     if "avatar" in b:
         edit.update(farm_avatar_fields(b["avatar"]))
+    if "requests_allowed" in b:
+        edit["requests_allowed"] = bool(b["requests_allowed"])
     STATE.setdefault("profile_edits", {}).setdefault(uid, {}).setdefault(pid, {}).update(edit)
     if any(k in b for k in ("pin", "is_child", "max_content_rating", "library_restrictions_enabled")):
         STATE["policy_rev"] = STATE.setdefault("policy_rev", 1) + 1
@@ -5063,9 +5083,10 @@ def create_profile(h, b):
     name = str((b or {}).get("name") or "").strip()
 
     def log(answer):
-        line = "PROFILE CREATE as=%s token=%s child=%s pin=%s avatar=%s answer=%s" % (
+        req = (b or {}).get("requests_allowed")
+        line = "PROFILE CREATE as=%s token=%s child=%s pin=%s avatar=%s requests=%s answer=%s" % (
             as_id or "-", "yes" if token else "no", "yes" if (b or {}).get("is_child") else "no",
-            "yes" if (b or {}).get("pin") else "no", (b or {}).get("avatar") or "-", answer)
+            "yes" if (b or {}).get("pin") else "no", (b or {}).get("avatar") or "-", "-" if req is None else ("on" if req else "off"), answer)
         print(line, flush=True)
         LOG.append(line)
 
