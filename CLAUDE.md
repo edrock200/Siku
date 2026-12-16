@@ -158,6 +158,14 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   own session changed; ending the borrowed profile`. The mock prints `LOGOUT session=handoff|debug|login`. `tools/silo_phone.py`
   acts as Silo's phone app against the simulator; `tools/lan_vectors.py` checks the crypto and
   framing against the phone's own test vectors.
+- TV takes control back (Silo Android #567; PlayerScreen `viewerExit`, `Remote_tvTookBack`, RemoteControl `tvTookBack`): Back,
+  Close, Up Next's Back, Stop shuffling, the error screen's Close / Back and a voice "stop" leave the player as the viewer's; once
+  the stop lands (`finishClose`), a phone-started player (`params.remote`, carried to the episodes it plays on to) or a borrowed
+  profile sends every non-passive controller `close tv_disconnected` (`castCloseActive`) and hands a borrowed profile back now
+  (`restoreOwn(true)`, not after the 600 s idle end). A phone's own `stop` and the player's other exits keep the old behaviour.
+  Siku has no "Ready for <phone>" standby screen, so Android's Back-on-standby part does not apply. Console: `[siku-cast] the TV
+  took control back (viewer left the player); phones disconnected, borrowed profile handed back=yes|no`. Phone tool: `cast
+  --expect-tv-close N` (press Back on the simulator within N s; ok on `close tv_disconnected`).
 - Handoff address (Silo Android #716, `components/remote/HandoffAddress.brs`): with the phone's
   deployment identity the Roku probes its own saved addresses for that server, the phone's address
   and up to 6 offered `serverEndpoints` at once (GET `/api/v2/system/identity`, 6 s each, 8 s in all)

@@ -675,6 +675,22 @@ function handBack(reason as dynamic) as boolean
     return true
 end function
 
+' callFunc from PlayerScreen (Silo Android #567): the viewer left a phone-started title with the TV's
+' remote and its stop has landed. Controlling phones get the close goodbye (tv_disconnected; passive
+' ones stay), and a borrowed profile is handed back now. Returns true when anything was handed back.
+function tvTookBack(reason as dynamic) as boolean
+    m.task.command = { kind: "castCloseActive" }
+    hadBorrowed = m.borrowed <> invalid
+    word = "no"
+    if hadBorrowed then word = "yes"
+    print "[siku-cast] the TV took control back (" + Str_orEmpty(reason) + "); phones disconnected, borrowed profile handed back=" + word
+    if hadBorrowed then
+        m.endTimer.control = "stop"
+        restoreOwn(true)
+    end if
+    return true
+end function
+
 sub onEndTimer()
     if m.borrowed = invalid or m.global.castPlayer <> invalid then return
     restoreOwn(true)

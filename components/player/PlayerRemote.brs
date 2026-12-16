@@ -30,6 +30,21 @@ sub Remote_release()
     if cur <> invalid and cur.isSameNode(m.top) then m.global.castPlayer = invalid
 end sub
 
+' Silo Android #567: the viewer left a phone-started title with the TV's remote and its stop has
+' landed (or timed out). The TV takes control back: the controlling phones are told goodbye
+' (tv_disconnected) and a borrowed phone profile is handed back now, instead of after the idle wait.
+sub Remote_tvTookBack()
+    p = m.top.params
+    phone = p <> invalid and PlaybackCaps_truthy(p.remote)
+    s = m.global.session
+    borrowed = s <> invalid and PlaybackCaps_truthy(s.temporary)
+    if not phone and not borrowed then return
+    if not m.global.hasField("remoteControl") then return
+    rc = m.global.remoteControl
+    if rc = invalid then return
+    rc.callFunc("tvTookBack", "viewer left the player")
+end sub
+
 ' Poster and synopsis for the state (SiloCastNowPlayingMetadata): an episode sends its series'
 ' 2:3 poster, never its own still (spoiler protection may hide it).
 sub Remote_loadMetadata()

@@ -126,16 +126,16 @@ sub init()
     m.upNextBtn.observeField("buttonSelected", "onUpNextButton")
     m.subtitlesBtn.observeField("buttonSelected", "onSubtitlesButton")
     m.tuneBtn.observeField("buttonSelected", "onTuneButton")
-    m.closeBtn.observeField("buttonSelected", "exitPlayer")
+    m.closeBtn.observeField("buttonSelected", "viewerExit")
     m.skipBtn.observeField("buttonSelected", "onSkipPill")
     m.unPlayBtn.observeField("buttonSelected", "onPlayNowButton")
     m.unPickBtn.observeField("buttonSelected", "pickAnother")
     m.unKeepBtn.observeField("buttonSelected", "keepWatching")
-    m.unBackBtn.observeField("buttonSelected", "exitPlayer")
+    m.unBackBtn.observeField("buttonSelected", "viewerExit")
     m.onDeckRow.observeField("rowItemSelected", "onOnDeckSelected")
     m.unStopBtn.observeField("buttonSelected", "stopShuffling")
     m.retryBtn.observeField("buttonSelected", "retry")
-    m.errorCloseBtn.observeField("buttonSelected", "exitPlayer")
+    m.errorCloseBtn.observeField("buttonSelected", "viewerExit")
     m.picker.observeField("chosen", "onPickerChosen")
     m.picker.observeField("dismissed", "onPickerDismissed")
     AiLive_init()
@@ -1573,6 +1573,14 @@ sub onStopAnswered()
     if m.closing then finishClose()
 end sub
 
+' The viewer left with the TV's remote (Back, Close, Up Next's Back, Stop shuffling, a voice
+' "stop"): once the stop lands, a phone-started title hands control back to the TV (Remote_tvTookBack).
+sub viewerExit()
+    if m.closing then return
+    m.viewerLeft = true
+    exitPlayer()
+end sub
+
 sub exitPlayer()
     if m.closing then return
     recordSeriesReturn()
@@ -1639,6 +1647,7 @@ sub finishClose()
     if m.closed = true then return
     m.closed = true
     m.stopTimeout.control = "stop"
+    if m.viewerLeft = true then Remote_tvTookBack()
     Nav_close(m.seriesReturn)
 end sub
 
@@ -2373,7 +2382,7 @@ sub stopShuffling()
     m.nextEpisode = invalid
     m.countdownTimer.control = "stop"
     Api_fire("DELETE", "/api/v2/shuffles/" + Str_urlEncode(sh.id))
-    exitPlayer()
+    viewerExit()
 end sub
 
 ' Up Next timing (Silo Android #994, NextUpPrompt): the card opens when playback crosses the
@@ -2735,6 +2744,8 @@ sub playInPlace(newParams as object)
     stopSession()
     m.video.control = "stop"
     m.video.visible = true
+    ' A phone-started title stays phone-started for the episodes it plays on to.
+    if m.top.params <> invalid and PlaybackCaps_truthy(m.top.params.remote) then newParams.remote = true
     m.top.params = newParams
     resetPlaybackState()
     m.scrubber.position = 0
@@ -3920,7 +3931,7 @@ function voiceTransport(info as dynamic) as object
     end if
     if reason <> "" then return { "status": "error.generic", "reason": reason }
     if cmd.action = "stop" then
-        exitPlayer()
+        viewerExit()
     else if cmd.action = "pause" then
         viewerInteracted()
         if st <> "paused" then m.video.control = "pause"
@@ -4043,7 +4054,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if HoldSeek_active() then return HoldSeek_handleKey(key)
     if m.errorGroup.visible then
         if key = "back" then
-            exitPlayer()
+            viewerExit()
             return true
         else if key = "left" or key = "right" then
             if m.retryBtn.hasFocus() then m.errorCloseBtn.setFocus(true) else m.retryBtn.setFocus(true)
@@ -4214,7 +4225,7 @@ function handleCleanKey(key as string) as boolean
     if key = "back" then
         ' Back on the timed pill dismisses it (resolving its range) and does nothing else.
         if m.skipGroup.visible and skipEvent({ type: "back" }) then return true
-        exitPlayer()
+        viewerExit()
         return true
     else if key = "left" or key = "right" then
         ' A tap skips on release; a hold starts hold-to-seek (PlayerHoldSeek.brs).

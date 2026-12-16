@@ -3,6 +3,13 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.34.0
+
+December 16, 2026.
+
+**Changed**
+- **The TV takes over again when you leave a phone-started title:** when your phone started a movie or show on Siku and you leave it with the Roku remote (Back, Close, Stop shuffling, or saying "stop"), Siku now disconnects the phone and, if the phone had lent its profile, goes back to the TV's own profile straight away instead of after a few minutes. Stopping from the phone works as before.
+
 ## v0.33.0
 
 December 16, 2026.

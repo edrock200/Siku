@@ -20,7 +20,8 @@ identity the Roku's hello advertises (Silo Android #717).
 `cast --check-refusals` also verifies that a wrong pairing key and a foreign server are refused;
 `cast --check-limits` that an oversized frame before the hello is refused and a seventh controller
 is turned away; `cast --hold N` stops after the handoff and keeps the connection N seconds (sign out
-or change server on the Roku meanwhile to see the borrowed profile end); `pair --idle` connects and
+or change server on the Roku meanwhile to see the borrowed profile end); `cast --expect-tv-close N` launches, then expects the Roku's goodbye (`tv_disconnected`) within N
+seconds once Back leaves the player on the Roku (Silo Android #567); `pair --idle` connects and
 says nothing, expecting the Roku to close the sign-in connection after about 30 s;
 `pair --account laura --account sam --approve` (mock with device_manual=1) pushes two accounts in one
 session, approving each as its user (Silo Android #810: the Roku keeps both and ends on Change
@@ -386,6 +387,17 @@ def cmd_cast(args):
     if not st:
         log("the Roku never reported the launched title")
         return 1
+    if args.expect_tv_close:
+        # Silo Android #567: press Back on the TV meanwhile; the Roku says goodbye with tv_disconnected.
+        log("waiting up to %.0f s for the TV to take control back (press Back on the Roku)" % args.expect_tv_close)
+        closed = c.wait(lambda m: m.get("type") == "close", args.expect_tv_close)
+        reason = (closed or {}).get("close", {}).get("reason") if closed else None
+        conn.close()
+        if reason == "tv_disconnected":
+            log("ok: the Roku took control back (close tv_disconnected)")
+            return 0
+        log("FAIL: no tv_disconnected close (got %r, dropped=%s)" % (reason, c.closed))
+        return 1
     ok = True
     for cmd in [{"name": "pause"}, {"name": "play"}, {"name": "seek", "seconds": 120.0}, {"name": "set_muted", "enabled": True},
                 {"name": "select_subtitle_track", "trackId": 0}, {"name": "select_audio_track", "trackId": 0},
@@ -575,6 +587,7 @@ def main():
     c.add_argument("--check-refusals", action="store_true")
     c.add_argument("--check-limits", action="store_true", help="oversized pre-hello frame and a seventh controller")
     c.add_argument("--hold", type=float, default=0, help="after the handoff, keep the connection this long and launch nothing")
+    c.add_argument("--expect-tv-close", type=float, default=0, help="after the launch, expect the Roku to close with tv_disconnected within this many seconds (press Back on the Roku)")
     c.add_argument("--device-name", default="Test Phone")
     c.add_argument("--device-id", default="phone-" + uuid.uuid4().hex[:8])
     args = ap.parse_args()
