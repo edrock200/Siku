@@ -475,6 +475,7 @@ sub Recovery_fail(classification as string, rokuCode as dynamic)
     m.rec.heldAt = -1.0
     if ladderStep.quality <> "" then
         m.prevQualityPref = m.qualityPref
+        m.pickedCap = invalid ' a step the viewer did not pick keeps the saved cap (Silo Android #1208)
         m.qualityPref = ladderStep.quality
         m.rec.descentPref = ladderStep.quality
         m.rec.rungHeight = ladderStep.height

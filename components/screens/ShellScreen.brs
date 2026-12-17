@@ -225,17 +225,17 @@ sub buildTabs()
     end for
     tabs = [{ id: "home", label: Tx("Home"), kind: "home", hasPanel: false }]
     defs = [
-        { id: "movies", label: Tx("Movies"), mode: "movies", mediaType: "movie", header: Tx("MOVIE LIBRARIES") },
-        { id: "series", label: Tx("Series"), mode: "series", mediaType: "series", header: Tx("SERIES LIBRARIES") },
-        { id: "music", label: Tx("Music"), mode: "music", mediaType: "", header: Tx("MUSIC LIBRARIES") },
-        { id: "audiobooks", label: Tx("Audiobooks"), mode: "audiobooks", mediaType: "", header: Tx("AUDIOBOOK LIBRARIES") }
+        { id: "movies", label: Tx("Movies"), mode: "movies", mediaType: "movie" },
+        { id: "series", label: Tx("Series"), mode: "series", mediaType: "series" },
+        { id: "music", label: Tx("Music"), mode: "music", mediaType: "" },
+        { id: "audiobooks", label: Tx("Audiobooks"), mode: "audiobooks", mediaType: "" }
     ]
     prefs = m.global.prefs
     showAudiobooks = prefs <> invalid and prefs.showAudiobooks = true
     for each d in defs
         libs = groups[d.mode]
         if libs.Count() > 0 and (d.id <> "audiobooks" or showAudiobooks) then
-            tabs.Push({ id: d.id, label: d.label, kind: "library", mode: d.mode, mediaType: d.mediaType, header: d.header, libraries: libs, hasPanel: true })
+            tabs.Push({ id: d.id, label: d.label, kind: "library", mode: d.mode, mediaType: d.mediaType, libraries: libs, hasPanel: true })
         end if
     end for
     publishCollectionLibraries(visible)
@@ -466,20 +466,20 @@ sub openTabPanel(ti as integer)
                 end if
                 rows.Push({ id: Str_orEmpty(lib.id), label: Str_orEmpty(lib.name), icon: libIcon(lib), trailing: tr })
             end for
-            m.panelMain.header = tabDef.header
+            m.panelMain.header = "" ' no heading over the list (Silo Android #1248)
             m.panelMain.footer = Tx("Press opens the library · → jumps to a section · Menu closes")
             m.panelMain.rows = rows
             m.panelMain.focusIndex = focusIdx
             totalW = 460 + 12 + 300
         else
             m.panelKind = "sections"
-            m.panelMain.header = I18n_upper(tabDef.label)
+            m.panelMain.header = ""
             m.panelMain.footer = Tx("Press opens the section · Menu closes")
             m.panelMain.rows = sectionRows(tabDef)
         end if
     else if tabDef.kind = "foryou" then
         m.panelKind = "foryou"
-        m.panelMain.header = I18n_upper(Tx("For You"))
+        m.panelMain.header = ""
         m.panelMain.footer = Tx("Press opens the section · Menu closes")
         m.panelMain.rows = [
             { id: "recommendations", label: Tx("Recommendations"), icon: "sparkle" },
@@ -504,7 +504,7 @@ sub updateFly(libIndex as integer)
     if libIndex < 0 or libIndex >= m.panelLibs.Count() then return
     tabDef = m.tabs[m.panelTab]
     m.flyLib = m.panelLibs[libIndex]
-    m.panelFly.header = UCase(Str_orEmpty(m.flyLib.name))
+    m.panelFly.header = "" ' its first section lines up with the library row (Silo Android #1248)
     m.panelFly.footer = ""
     m.panelFly.rows = sectionRows(tabDef)
     m.panelFly.focusIndex = 0

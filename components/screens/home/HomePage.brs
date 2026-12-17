@@ -555,6 +555,14 @@ function isAudiobook(card as object) as boolean
     return t = "audiobook" or t = "audiobook_part" or t = "book"
 end function
 
+function allAudiobooks(items as object) as boolean
+    if items.Count() = 0 then return false
+    for each c in items
+        if not isAudiobook(c) then return false
+    end for
+    return true
+end function
+
 ' Audiobook and music libraries show square covers; everywhere else audio items get their own square row.
 function squareLibrary() as boolean
     p = m.top.params
@@ -601,7 +609,10 @@ sub buildRows(fromCache = false as boolean, redraw = false as boolean)
                 if video.Count() > 0 then rows.Push({ id: sid, title: TxKey(s.title_key, s.title_args, Str_orEmpty(s.title)), style: "landscape", items: video, exploreSectionId: exploreId(explore, sid), exploreTitle: TxKey(s.title_key, s.title_args, Str_orEmpty(s.title)) })
                 if audio.Count() > 0 then rows.Push({ id: "continue_listening", title: Tx("Continue Listening"), style: "square", items: audio, exploreSectionId: exploreId(explore and video.Count() = 0, sid), exploreTitle: TxKey(s.title_key, s.title_args, Str_orEmpty(s.title)) })
             else
-                rows.Push({ id: sid, title: TxKey(s.title_key, s.title_args, Str_orEmpty(s.title)), style: defaultStyle, items: items, exploreSectionId: exploreId(explore, sid), exploreTitle: TxKey(s.title_key, s.title_args, Str_orEmpty(s.title)) })
+                ' A row of audiobooks only draws square covers (Silo Android #968).
+                style = defaultStyle
+                if allAudiobooks(items) then style = "square"
+                rows.Push({ id: sid, title: TxKey(s.title_key, s.title_args, Str_orEmpty(s.title)), style: style, items: items, exploreSectionId: exploreId(explore, sid), exploreTitle: TxKey(s.title_key, s.title_args, Str_orEmpty(s.title)) })
             end if
         end if
     end for

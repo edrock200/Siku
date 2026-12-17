@@ -261,6 +261,7 @@ sub Bufq_sendReplan(o as object)
     if reason <> "" then why = " (no slow-link claim: " + reason + ")"
     Diag_log("[siku-playback] buffering replan quality=" + o.quality + " est=" + Str_orEmpty(o.estimateKbps) + " source=" + sentSource + why + " learned_limit=" + o.learnedLimit + " observed=" + Str_orEmpty(m.bq.throughputKbps))
     m.prevQualityPref = m.qualityPref
+    m.pickedCap = invalid ' a step the viewer did not pick keeps the saved cap (Silo Android #1208)
     m.qualityPref = o.quality
     sendReplan("quality_change", "bq", invalid, invalid, extra, o)
 end sub

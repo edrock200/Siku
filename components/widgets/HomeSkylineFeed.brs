@@ -56,6 +56,11 @@ sub init()
     m.pressTimer.observeField("fire", "onPressHeld")
     m.actionBtn.observeField("buttonSelected", "onAction")
     m.imgA.observeField("loadStatus", "onBackdropLoaded")
+    m.heroCover = m.top.findNode("heroCover")
+    m.heroCoverShadow = m.top.findNode("heroCoverShadow")
+    m.heroCoverMask = m.top.findNode("heroCoverMask")
+    m.heroCoverArt = m.top.findNode("heroCoverArt")
+    m.heroCoverArt.observeField("loadStatus", "onHeroCoverLoaded")
     m.imgB.observeField("loadStatus", "onBackdropLoaded")
     m.logo.observeField("loadStatus", "onLogoLoaded")
     m.logoGraceTimer.observeField("fire", "onLogoGrace")
@@ -257,14 +262,15 @@ function findFocus(key as dynamic) as object
     return [0, 0]
 end function
 
-' Card size per row style (poster 176×264, landscape 360×203, square 200×200; captions add 90).
+' Card size per row style (poster 176×264, landscape 360×203, square 264×264; captions add 90).
 function rowCardSize(style as string) as object
     scale = Theme_posterScale()
     if style = "landscape" then
         w = Int(360 * scale)
         return [w, Int(w * 9 / 16) + 90]
     else if style = "square" then
-        w = Int(200 * scale)
+        ' As tall as a poster card's picture (Silo Android #968).
+        w = Int(264 * scale)
         return [w, w + 90]
     end if
     w = Int(176 * scale)
@@ -398,6 +404,7 @@ end sub
 
 sub showBackdropLayers(show as boolean)
     if show then return
+    hideHeroCover()
     m.bdA.opacity = 0
     m.bdB.opacity = 0
     m.currentBackdrop = ""
@@ -504,10 +511,19 @@ sub showCard(node as object)
     card = node.raw
     if card = invalid then return
     m.marqueeCard = card
-    ' Backdrop: backdrop_url, else poster.
+    ' Backdrop: backdrop_url, else the poster framed whole top-right (Silo Android #968; a collection's
+    ' card keeps its poster as the backdrop).
     url = Str_orEmpty(node.backdropUrl)
-    if url = "" then url = Str_orEmpty(node.HDPosterUrl)
-    setBackdrop(url)
+    aspect = 0.0
+    if not CollRows_isCard(card) then aspect = Content_heroCoverAspect(card, url, Str_orEmpty(node.HDPosterUrl))
+    if aspect > 0 then
+        setBackdrop("")
+        showHeroCover(Str_orEmpty(node.HDPosterUrl), aspect)
+    else
+        hideHeroCover()
+        if url = "" then url = Str_orEmpty(node.HDPosterUrl)
+        setBackdrop(url)
+    end if
 
     ' Title: logo or text. Episodes show the series title.
     t = LCase(Str_orEmpty(card.type))
@@ -899,3 +915,45 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return false
 end function
+
+' ---------- Framed hero cover (Silo Android #968) ----------
+
+' The cover 380 px tall (190 dp), 170 px from the top and 150 px from the right edge, rounded by the
+' card mask; shown once its picture has loaded, so a placeholder never replaces a cover on screen.
+sub showHeroCover(url as string, aspect as float)
+    h = 380
+    w = Int(h * aspect + 0.5)
+    if aspect >= 1.0 then m.heroCoverMask.maskUri = "pkg:/images/ui/mask_square.png" else m.heroCoverMask.maskUri = "pkg:/images/ui/mask_poster.png"
+    m.heroCoverMask.maskSize = [w, h]
+    m.heroCoverArt.width = w
+    m.heroCoverArt.height = h
+    m.heroCoverArt.loadWidth = w
+    m.heroCoverArt.loadHeight = h
+    m.heroCoverShadow.width = w + 72
+    m.heroCoverShadow.height = h + 72
+    m.heroCoverShadow.translation = [-36, -18]
+    m.heroCover.translation = [1920 - 150 - w, 170]
+    m.heroCoverWanted = url
+    if m.heroCoverArt.uri = url and m.heroCoverArt.loadStatus = "ready" then
+        m.heroCover.visible = true
+        return
+    end if
+    m.heroCover.visible = false
+    m.heroCoverArt.uri = url
+end sub
+
+sub hideHeroCover()
+    m.heroCoverWanted = ""
+    m.heroCover.visible = false
+end sub
+
+sub onHeroCoverLoaded()
+    st = m.heroCoverArt.loadStatus
+    ' A picture given back after a memory warning (Memory.brs) shows only while its card is shown.
+    if Str_orEmpty(m.heroCoverWanted) = "" or m.heroCoverArt.uri <> m.heroCoverWanted then return
+    if st = "ready" then
+        m.heroCover.visible = m.top.state = "ready"
+    else if st = "failed" then
+        m.heroCover.visible = false
+    end if
+end sub

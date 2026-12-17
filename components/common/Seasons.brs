@@ -101,3 +101,11 @@ function Seasons_played(s as object) as boolean
     f = ud.played
     return (Type(f) = "roBoolean" or Type(f) = "Boolean") and f
 end function
+
+' A season's name (Silo Android #1242, silo-roku #174): "Specials", else "Season N" in the interface
+' language, whatever title the metadata provider gave the season; "Season" when the number is unknown.
+function Seasons_label(s as dynamic) as string
+    if Seasons_isSpecials(s) then return Tx("Specials")
+    if s = invalid or Type(s) <> "roAssociativeArray" or s.season_number = invalid then return Tx("Season")
+    return TxF("Season {0}", [Int(Num_or(s.season_number, 0)).ToStr()])
+end function

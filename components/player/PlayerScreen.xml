@@ -44,6 +44,7 @@
   <script type="text/brightscript" uri="pkg:/components/player/PlayerSeekReanchor.brs" />
   <script type="text/brightscript" uri="pkg:/components/player/PlayerReplanFence.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/Shuffle.brs" />
+  <script type="text/brightscript" uri="pkg:/components/common/Seasons.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/Tracks.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/Edition.brs" />
   <script type="text/brightscript" uri="pkg:/components/common/SeriesChoice.brs" />

@@ -3,6 +3,16 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.36.0
+
+December 17, 2026.
+
+**Changed**
+- **Seasons are called "Season 1", "Season 2"…** on series pages, season buttons, season menus and "Shuffling …" in Up Next, in your language, even when the show's metadata gives a season its own name. Specials stay "Specials".
+- **A picked quality really plays at that quality:** choosing a specific quality such as "4K · 40 Mbps" in the player's Quality menu now asks the server for that quality's own bitrate, so your Maximum Bitrate setting no longer holds it lower. Auto still follows your Maximum Bitrate.
+- **Audiobooks look like books on Home:** a Home row of audiobooks shows square covers as tall as movie posters, and when the title you focus has no background picture, Home shows its whole cover at the top right instead of a cropped, stretched one.
+- **Tidier menus:** the Movies, Series, Music, Audiobooks and For You menus at the top no longer repeat a heading above their list.
+
 ## v0.35.0
 
 December 16, 2026.

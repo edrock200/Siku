@@ -611,9 +611,13 @@ sub renderHero()
         ' "S2 · E8 · Title", or a sports game's air date in place of the code (Silo Android #1035).
         epLine = Str_joinDots([EpLabel_of(it, "short"), it.title])
     else if t = "season" then
+        ' "Season N" in the interface language, not the provider's title (Silo Android #1242); a season
+        ' opened without its series is headed by that label alone, without the series logo.
         if not Str_isEmpty(it.series_title) then
             heading = it.series_title
-            epLine = Str_orEmpty(it.title)
+            epLine = Seasons_label(it)
+        else
+            heading = Seasons_label(it)
         end if
     else if t = "series" and m.nextUp <> invalid then
         epLine = Str_joinDots([EpLabel_of(m.nextUp, "short", seriesEpisodeLabels()), m.nextUp.title])
@@ -621,6 +625,7 @@ sub renderHero()
 
     logoUrl = Url_resolve(it.logo_url)
     if not Settings_showTitleArt() then logoUrl = "" ' Settings → General → Show title art
+    if t = "season" and Str_isEmpty(it.series_title) then logoUrl = ""
     m.logo.visible = logoUrl <> ""
     m.logo.uri = logoUrl
     m.titleLabel.visible = logoUrl = ""
@@ -1556,9 +1561,7 @@ sub onSeasons(event as object)
 end sub
 
 function seasonLabel(s as object) as string
-    if Seasons_isSpecials(s) then return Tx("Specials")
-    if not Str_isEmpty(s.title) then return s.title
-    return TxF("Season {0}", [Str_orEmpty(s.season_number)])
+    return Seasons_label(s)
 end function
 
 sub buildChips()

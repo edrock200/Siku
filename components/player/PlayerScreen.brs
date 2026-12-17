@@ -175,6 +175,8 @@ sub resetPlaybackState()
     m.subtitleIndex = -1
     m.pendingSubtitleTrackId = ""
     m.qualityPref = PlaybackCaps_qualityPreference()   ' the session's preference: the saved one, then a pick
+    m.pickedCap = invalid      ' a Quality menu rung's own cap (PlaybackCaps_pickedCap)
+    m.prevPickedCap = invalid
     m.prevQualityPref = invalid
     m.lastRequestBody = invalid   ' the start/replan body the current plan answered (diagnostics)
     m.replanKind = ""             ' "quality" | "output": what the pending replan was for
@@ -3632,6 +3634,20 @@ sub logListedSubtitles()
     Diag_log("[siku-playback] subtitle listing: " + listedSubtitlesForLog())
 end sub
 
+'' The cap a Quality menu rung carries (Silo Android #1208): its bitrate_kbps in the plan's
+' available_qualities, for this file; invalid for Auto or a rung without a bitrate.
+function pickedRungCap(label as string) as dynamic
+    if m.plan = invalid or PlaybackCaps_videoQuality(label) = "auto" then return invalid
+    for each q in Arr_or(m.plan.available_qualities)
+        if q <> invalid and Type(q) = "roAssociativeArray" and Str_orEmpty(q.label) = label then
+            kbps = Int(Num_or(q.bitrate_kbps, 0))
+            if kbps < 100 then return invalid
+            return { label: PlaybackCaps_videoQuality(label), kbps: kbps, fileId: m.fileId }
+        end if
+    end for
+    return invalid
+end function
+
 ' Quality change: replan and hand the new plan to the player at the current position.
 sub requestQualityChange(label as string)
     if m.plan = invalid or m.sessionId = "" then return
@@ -3641,7 +3657,10 @@ sub requestQualityChange(label as string)
         return
     end if
     m.prevQualityPref = m.qualityPref
+    m.prevPickedCap = m.pickedCap
     m.qualityPref = label
+    m.pickedCap = pickedRungCap(label)
+    if m.pickedCap <> invalid then Diag_log(Diag_join(["[siku-playback] quality pick ", label, " sends its own cap ", m.pickedCap.kbps, " kbps"]))
     Bufq_onQualityPickSent()
     sendReplan("quality_change", "quality")
 end sub
@@ -3708,6 +3727,7 @@ sub sendReplan(operation as string, kind as string, failure = invalid as dynamic
     ' The answer is read with this request's own kind and state, never with a later request's.
     ctx = { attemptId: m.attemptId, sessionId: m.sessionId, seq: m.replanSeq, kind: kind, audioIndex: -1 }
     if (kind = "quality" or kind = "bq") and m.prevQualityPref <> invalid then ctx.prevQuality = m.prevQualityPref
+    if kind = "quality" then ctx.prevPicked = { cap: m.prevPickedCap }
     if kind = "audio" then ctx.audioIndex = m.pendingAudioIndex
     Api_send("POST", "/api/v2/playback/" + Str_urlEncode(m.sessionId) + "/replan", body, "onReplan", ctx)
 end sub
@@ -3718,6 +3738,7 @@ end sub
 sub replanNotSent(kind as string)
     Diag_log("[siku-playback] replan not sent kind=" + kind + ": no installation or session")
     if (kind = "quality" or kind = "bq") and m.prevQualityPref <> invalid then m.qualityPref = m.prevQualityPref
+    if kind = "quality" then m.pickedCap = m.prevPickedCap
     Bufq_onReplanFailed(kind)
     m.pendingAudioIndex = -1
     if m.hud.visible then buildHudRows()
@@ -3767,6 +3788,7 @@ sub takeReplan(resp as object)
         setBuffering(false)
         if failText <> "" then m.global.toast = failText
         if m.plan <> invalid and (kind = "quality" or kind = "bq") and prevQuality <> invalid then m.qualityPref = prevQuality
+        if kind = "quality" and Type(ctx.prevPicked) = "roAssociativeArray" then m.pickedCap = ctx.prevPicked.cap
         Bufq_onReplanFailed(kind)
         m.pendingAudioIndex = -1
         if m.hud.visible then buildHudRows()
@@ -3778,6 +3800,7 @@ sub takeReplan(resp as object)
         setBuffering(false)
         if failText <> "" then m.global.toast = failText
         if (kind = "quality" or kind = "bq") and prevQuality <> invalid then m.qualityPref = prevQuality
+        if kind = "quality" and Type(ctx.prevPicked) = "roAssociativeArray" then m.pickedCap = ctx.prevPicked.cap
         Bufq_onReplanFailed(kind)
         m.pendingAudioIndex = -1
         if m.hud.visible then buildHudRows()

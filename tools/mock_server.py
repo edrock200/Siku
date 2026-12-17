@@ -352,6 +352,8 @@ clears one); GET /mock/switch lists them.
                                  farm_catalog=off|empty|bad|fail answers 404 / no categories / malformed / 500.
   watchlist_notices=1            the notifications inbox starts with three watchlist.available rows (Silo Android
                                  #662): Glass City, a long series title, and one without a title
+  audiobook_home=1               a "Recently Added Audiobooks" Home row (square covers, no backdrops: the hero frames
+                                 the focused cover whole, Silo Android #968; log AUDIOBOOK HOME)
   home_rows=scoped|full|off      Home rows saved on the server per profile (Silo Android #664; default scoped):
                                  GET /api/v2/profile/sections/settings|flags, GET + PUT /api/v2/profile/sections
                                  (scope=home); /home/sections follows the profile's order and hidden rows. full = no
@@ -1170,12 +1172,22 @@ def home_sections(lazy=True):
         | ({"library_id": "1"} if library_scope_on() else {}),
         {"id": "recent_series", "section_type": "recently_added", "title": "Recently Added in Shows", "featured": False, "total_count": len(ss), "items": ss}
         | ({"library_id": "2"} if library_scope_on() else {}),
-    ] + episode_poster_rows() + [
+    ] + episode_poster_rows() + audiobook_home_rows() + [
         # lazy_rows: sent without its cards, read on its own (GET /api/v2/home/sections/{id}/items).
         {"id": "hidden_gems", "section_type": "hidden_gems", "title": "Hidden Gems", "featured": False, "total_count": 10,
          "items": [] if lazy and STATE["switches"].get("lazy_rows") else ms[12:22]},
         {"id": "trending", "section_type": "trending_on_server", "title": "Trending on Server", "featured": False, "total_count": 8, "items": ms[6:14]},
     ]}
+
+
+def audiobook_home_rows():
+    """audiobook_home=1: a Home row of audiobooks (square covers, no backdrops; Silo Android #968)."""
+    if not STATE["switches"].get("audiobook_home"):
+        return []
+    books = [audiobook_card(i) for i in range(len(AUDIOBOOKS))]
+    print("AUDIOBOOK HOME row=recent_audiobooks cards=%d" % len(books), flush=True)
+    return [{"id": "recent_audiobooks", "section_type": "recently_added", "title": "Recently Added Audiobooks", "featured": False,
+             "total_count": len(books), "items": books}]
 
 
 def episode_poster_rows():

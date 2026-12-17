@@ -65,6 +65,14 @@
       </MaskGroup>
     </Group>
     <Poster id="wash" uri="pkg:/images/ui/scrim_bottom.png" translation="[0, 380]" width="1920" height="700" opacity="0.75" />
+    <!-- A cover standing in for a missing backdrop (Silo Android #968, tvOS coverImage): drawn whole
+         and sharp top-right, above the wash, over a soft shadow; sized and placed by showHeroCover. -->
+    <Group id="heroCover" visible="false">
+      <Poster id="heroCoverShadow" uri="pkg:/images/ui/card_shadow.9.png" blendColor="0x000000B3" />
+      <MaskGroup id="heroCoverMask" maskUri="pkg:/images/ui/mask_square.png">
+        <Poster id="heroCoverArt" loadDisplayMode="scaleToZoom" />
+      </MaskGroup>
+    </Group>
     <Animation id="fadeAnim" duration="0.5" easeFunction="inOutCubic">
       <FloatFieldInterpolator id="fadeIn" key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="bdA.opacity" />
       <FloatFieldInterpolator id="fadeOut" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="bdB.opacity" />

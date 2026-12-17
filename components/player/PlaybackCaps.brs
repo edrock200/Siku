@@ -825,10 +825,25 @@ function PlaybackCaps_replanBody(installation as string, attemptId as string, pl
         client_capabilities: PlaybackCaps_clientCapabilities()
         client_playback_context: PlaybackCaps_playbackContext()
     }
-    cap = PlaybackCaps_bandwidthCap()
+    ' A rung picked in the player's Quality menu sends its own bitrate (Silo Android #1208).
+    cap = PlaybackCaps_pickedCap(m.pickedCap, PlaybackCaps_videoQuality(qualityPreference), Str_orEmpty(m.fileId), PlaybackCaps_bandwidthCap())
     if cap > 0 then body.bandwidth_cap_kbps = cap
     if failure <> invalid then body.failure = failure
     return body
+end function
+
+' The cap a replan sends (Silo Android #1208, as the Apple apps do): the server holds a rung to the
+' request's cap and still reports it as the active quality, so a rung picked in the Quality menu
+' sends its own bitrate, for as long as that pick is the quality on the file it was picked on
+' (seeks, track changes and recovery replans keep it). Auto, a buffering step-down and a recovery
+' rung keep the saved cap (PlaybackCaps_bandwidthCap). picked: { label, kbps, fileId } or invalid
+' (pure; tests/test_quality_cap.py).
+function PlaybackCaps_pickedCap(picked as dynamic, quality as string, fileId as string, savedCap as integer) as integer
+    if picked = invalid or Type(picked) <> "roAssociativeArray" then return savedCap
+    if quality = "auto" or Str_orEmpty(picked.label) <> quality or Str_orEmpty(picked.fileId) <> fileId then return savedCap
+    kbps = Int(Num_or(picked.kbps, 0))
+    if kbps < 100 then return savedCap
+    return kbps
 end function
 
 ' playback.max_bitrate_kbps (the Maximum Bitrate setting; 0 = No limit). The server treats the

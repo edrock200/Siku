@@ -493,3 +493,18 @@ function Library_mode(libType as dynamic) as string
     if t = "podcast" or t = "podcasts" then return "podcasts"
     return "reading"
 end function
+
+' The shape the Home hero frames a card's poster at when the card has no backdrop (Silo Android #968,
+' tvOS coverImage): 1 (square) for audiobooks, 2/3 for other posters; 0 when it has a backdrop or no
+' poster, for an episode (its poster can be a landscape still) and for a still flagged as one
+' (pure; tests/test_hero_cover.py).
+function Content_heroCoverAspect(card as dynamic, backdropUrl as string, posterUrl as string) as float
+    if card = invalid or Type(card) <> "roAssociativeArray" then return 0
+    if backdropUrl <> "" or posterUrl = "" then return 0
+    t = LCase(Str_orEmpty(card.type))
+    if t = "episode" then return 0
+    f = card.poster_is_episode_still
+    if (Type(f) = "roBoolean" or Type(f) = "Boolean") and f then return 0
+    if t = "audiobook" or t = "audiobook_part" then return 1.0
+    return 2.0 / 3.0
+end function

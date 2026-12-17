@@ -457,6 +457,17 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   Roku's is dropped`, `… import failed status= code=; trying again later`. Not ported: Android TV's Next Up separate/combined
   toggle in the editor. Mock: `--switch home_rows=scoped|full|off`, `home_rows_put=fail|lost` (log `HOME ROWS settings|overrides|put`).
   DEBUG deep link `debugHomeLayout=<hidden ids>/<ordered ids>` ("+" between ids) seeds an old local layout.
+- v0.36.0: season names (Silo Android #1242, silo-roku #174; `Seasons_label`, host tests `tests/test_seasons.py`): "Specials" or
+  "Season N" in the interface language wherever a season is named (season chips and menus, a season page's line or heading,
+  "Shuffling …" via `Shuffle_scopeLabel` from the pick's `season_number`), never the provider's title; a season opened without its
+  series shows no logo. Picked quality cap (#1208; `PlaybackCaps_pickedCap`, host tests `tests/test_quality_cap.py`): a Quality menu
+  rung sends its `available_qualities` `bitrate_kbps` as `bandwidth_cap_kbps` on every replan of the file it was picked on; Auto, a
+  buffering step-down or recovery rung (both clear `m.pickedCap`) and another file send the saved cap; `[siku-playback] quality pick
+  <label> sends its own cap <n> kbps`. Hero covers (#968; `Content_heroCoverAspect`, host tests `tests/test_hero_cover.py`): a
+  non-episode Home card without a backdrop shows its poster whole top-right (380 px tall, square for audiobooks, 2:3 otherwise,
+  150 px from the right, 170 from the top, card mask and shadow, no glow: Roku cannot blur), above the wash, once loaded; a row of
+  audiobooks only is a square row, and square rows are 264 px (a poster's height). Mock `--switch audiobook_home=1` (log
+  `AUDIOBOOK HOME`). Dropdowns (#1248): no headings over the libraries, sections, For You or flyout panels.
 - Allow requests (Silo Android #610; `ProfileManage_requests*`, host tests `tests/test_profile_manage.py`): while GET
   `/api/v2/profiles` lists `requests_allowed_supported: true`, New / Edit Profile show an Allow requests switch under Child
   Profile. New sends `requests_allowed` (default on; Child on turns it off unless set by hand, Child off resets it); Edit sends it

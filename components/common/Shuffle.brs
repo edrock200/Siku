@@ -105,11 +105,21 @@ function Shuffle_play(resp as object) as boolean
     return false
 end function
 
-' Names what a shuffle draws from: "Movies", or "Breaking Bad · Season 2" for a season.
+' Names what a shuffle draws from: "Movies", or "Breaking Bad · Season 2" for a season (Shuffle.brs
+' callers include Seasons.brs).
 function Shuffle_scopeLabel(sh as dynamic) as string
     if sh = invalid or sh.scope = invalid then return ""
     sc = sh.scope
     title = Str_orEmpty(sc.title)
+    ' A season scope is named by its number in the interface language (Silo Android #1242): the
+    ' playing pick's season, else the next one's.
+    if Str_orEmpty(sc.kind) = "season" then
+        num = invalid
+        for each pick in [sh.current, sh["next"]]
+            if num = invalid and Type(pick) = "roAssociativeArray" and pick.season_number <> invalid then num = pick.season_number
+        end for
+        title = Seasons_label({ season_number: num })
+    end if
     parent = Str_orEmpty(sc.parent_title)
     if parent <> "" then return parent + " · " + title
     return title

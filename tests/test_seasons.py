@@ -47,6 +47,19 @@ class Order(unittest.TestCase):
         ])
 
 
+class Label(unittest.TestCase):
+    """Silo Android #1242 / silo-roku #174: "Season N" in the interface language, never the provider's title."""
+    def test_cases(self):
+        f = "Seasons_label"
+        check_cases(self, FILES, [
+            ("a provider title is not shown", f, [{"season_number": 2, "title": "The Reckoning"}], "Season 2"),
+            ("season 0", f, [{"season_number": 0, "title": "Extras"}], "Specials"),
+            ("flagged specials", f, [{"season_number": 99, "is_specials": True}], "Specials"),
+            ("no number", f, [{"title": "x"}], "Season"),
+            ("not a season", f, [None], "Season"),
+        ])
+
+
 class Initial(unittest.TestCase):
     def test_cases(self):
         c = "Seasons_initial"
