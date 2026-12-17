@@ -20,6 +20,17 @@ def err(msg):
     return {"error": msg, "candidates": []}
 
 
+class JellyfinCompat(unittest.TestCase):
+    """Silo's Jellyfin compatibility listener answered the probe (Silo Android #1256, silo-roku #181)."""
+    def test_cases(self):
+        f = "ServerAddr_isJellyfinCompat"
+        check_cases(self, FILES, [
+            ("the listener's problem", f, [{"code": "jellyfin_compat_endpoint", "title": "x"}], True),
+            ("another problem", f, [{"code": "not_found"}], False),
+            ("no problem", f, [None], False),
+        ])
+
+
 class Candidates(unittest.TestCase):
     def test_cases(self):
         check_cases(self, FILES, [

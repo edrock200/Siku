@@ -352,6 +352,8 @@ clears one); GET /mock/switch lists them.
                                  farm_catalog=off|empty|bad|fail answers 404 / no categories / malformed / 500.
   watchlist_notices=1            the notifications inbox starts with three watchlist.available rows (Silo Android
                                  #662): Glass City, a long series title, and one without a title
+  jellyfin_compat=1              /api/v2/system/info answers as Silo's Jellyfin compatibility listener (a
+                                 jellyfin_compat_endpoint problem; Silo Android #1256; log SYSTEM INFO jellyfin_compat_endpoint)
   audiobook_home=1               a "Recently Added Audiobooks" Home row (square covers, no backdrops: the hero frames
                                  the focused cover whole, Silo Android #968; log AUDIOBOOK HOME)
   home_rows=scoped|full|off      Home rows saved on the server per profile (Silo Android #664; default scoped):
@@ -3422,6 +3424,12 @@ class Handler(BaseHTTPRequestHandler):
 
         # ---- public
         if p == "/api/v2/system/info":
+            if STATE["switches"].get("jellyfin_compat"):
+                # Silo's Jellyfin compatibility listener at this address (Silo Android #1256).
+                print("SYSTEM INFO jellyfin_compat_endpoint", flush=True)
+                return self.send(404, {"type": "https://siloserver.org/docs/api/v2/problems/jellyfin_compat_endpoint",
+                                       "title": "Jellyfin compatibility endpoint", "status": 404,
+                                       "detail": "This listener serves Jellyfin-compatible apps."}, "application/problem+json")
             info_fail = str(STATE["switches"].get("info_status") or "")
             if info_fail:
                 # Not named "detail": that would make detail() a local of route() everywhere in it.

@@ -28,6 +28,7 @@ sub init()
     m.setupDone = false
     m.savedPick = invalid   ' a saved server picked from the card: {url, name, id, session?}
     m.lastServerMessage = ""
+    m.jellyfinCompat = false
     m.foundCard = m.top.findNode("foundCard")
     m.foundStatus = m.top.findNode("foundStatus")
     m.foundRowsGroup = m.top.findNode("foundRows")
@@ -659,6 +660,7 @@ sub startConnect(raw as string, expectedId = "" as string, exact = invalid as dy
     m.lastServerMessage = ""
     m.candidateIndex = 0
     m.updateNeeded = false
+    m.jellyfinCompat = false
     setBusy(true)
     probeNext()
 end sub
@@ -666,14 +668,16 @@ end sub
 sub probeNext()
     if m.candidateIndex >= m.candidates.Count() then
         setBusy(false)
-        if m.updateNeeded then
+        if m.jellyfinCompat then
+            showError(Tx("This address is for Jellyfin-compatible apps. Use your main Silo server address instead."))
+        else if m.updateNeeded then
             showError(Tx("This server needs an update to work with Siku."))
         else if m.savedPick <> invalid then
             showError(TxF("Couldn't reach {0}. Check that it's on and connected, then try again.", [serverLabel(m.savedPick)]))
         else
             showError(ServerAddr_unreachableText(m.scheme, m.lastServerMessage))
         end if
-        print "[siku-servers] connect failed update=" + Session_boolWord(m.updateNeeded) + " server_message=" + Session_boolWord(m.lastServerMessage <> "")
+        print "[siku-servers] connect failed update=" + Session_boolWord(m.updateNeeded) + " jellyfin_compat=" + Session_boolWord(m.jellyfinCompat) + " server_message=" + Session_boolWord(m.lastServerMessage <> "")
         m.savedPick = invalid
         return
     end if
@@ -691,6 +695,15 @@ sub onInfo(event as object)
         end if
         ' Answers, but not API v2.
         m.updateNeeded = true
+        m.candidateIndex = m.candidates.Count()
+        probeNext()
+        return
+    end if
+    ' Silo's Jellyfin compatibility listener answered, not the main server (Silo Android #1256, silo-roku
+    ' #181): say which address to use instead of asking for a server update. Only the server's own
+    ' answer counts; Silo's apps also read /Branding/Configuration on older servers, which is not v2.
+    if ServerAddr_isJellyfinCompat(resp.error) then
+        m.jellyfinCompat = true
         m.candidateIndex = m.candidates.Count()
         probeNext()
         return

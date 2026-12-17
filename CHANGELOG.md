@@ -3,6 +3,14 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.37.0
+
+December 17, 2026.
+
+**Changed**
+- **A clearer message for the wrong server address:** if you type the address your Silo server uses for Jellyfin-compatible apps, Siku now says so and asks for your main Silo address, instead of saying the server needs an update. Works with Silo servers that answer this way.
+- **Updated translations** from Silo's latest catalog.
+
 ## v0.36.0
 
 December 17, 2026.

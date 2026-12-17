@@ -468,6 +468,12 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   150 px from the right, 170 from the top, card mask and shadow, no glow: Roku cannot blur), above the wash, once loaded; a row of
   audiobooks only is a square row, and square rows are 264 px (a poster's height). Mock `--switch audiobook_home=1` (log
   `AUDIOBOOK HOME`). Dropdowns (#1248): no headings over the libraries, sections, For You or flyout panels.
+- Jellyfin compatibility address (Silo Android #1256, silo-roku #181; `ServerAddr_isJellyfinCompat` in `ServerAddress.brs`, host tests
+  `tests/test_server_address.py`): a `/api/v2/system/info` problem of type `jellyfin_compat_endpoint` ends the address probe with
+  "This address is for Jellyfin-compatible apps. Use your main Silo server address instead." (catalog `setup.error.jellyfinCompat`)
+  instead of "needs an update"; `[siku-servers] connect failed update= jellyfin_compat=true|false server_message=`. Silo's apps
+  also read `/Branding/Configuration` on a 404 for older servers: not ported (not v2; ApiTask refuses it). Mock `--switch
+  jellyfin_compat=1` (log `SYSTEM INFO jellyfin_compat_endpoint`).
 - Allow requests (Silo Android #610; `ProfileManage_requests*`, host tests `tests/test_profile_manage.py`): while GET
   `/api/v2/profiles` lists `requests_allowed_supported: true`, New / Edit Profile show an Allow requests switch under Child
   Profile. New sends `requests_allowed` (default on; Child on turns it off unless set by hand, Child off resets it); Edit sends it

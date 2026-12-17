@@ -168,3 +168,10 @@ function ServerAddr_unreachableText(scheme as dynamic, serverMessage as dynamic)
     if LCase(Str_orEmpty(scheme)) = "https" then return Tx("Could not reach a Silo server at that address over HTTPS.")
     return Tx("Could not reach a Silo server at that address.")
 end function
+
+' Whether a probe's problem says Silo's Jellyfin compatibility listener answered instead of the main
+' Silo API (problem type jellyfin_compat_endpoint; Silo Android #1256). Pure; tests/test_server_addr.py.
+function ServerAddr_isJellyfinCompat(err as dynamic) as boolean
+    if err = invalid or Type(err) <> "roAssociativeArray" then return false
+    return Str_orEmpty(err.code) = "jellyfin_compat_endpoint"
+end function
