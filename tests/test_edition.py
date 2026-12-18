@@ -184,5 +184,44 @@ class Editions(unittest.TestCase):
         ])
 
 
+class ResumePerEdition(unittest.TestCase):
+    """Silo Android #1263 (DetailResume.kt): a saved position resumes only in the cut it was saved in."""
+
+    def test_resume_seconds(self):
+        f = "Edition_resumeSeconds"
+        check_cases(self, FILES, [
+            ("more than 30 s in", f, [{"position_seconds": 600, "duration_seconds": 3000}], 600),
+            ("30 s or less", f, [{"position_seconds": 30, "duration_seconds": 3000}], 0),
+            ("within 5 s of the end", f, [{"position_seconds": 2996, "duration_seconds": 3000}], 0),
+            ("no duration known", f, [{"position_seconds": 600}], 600),
+            ("no user data", f, [None], 0),
+        ])
+
+    def test_matches(self):
+        f = "Edition_savedPositionMatches"
+        theatrical = {"file_id": "70", "edition_key": "theatrical"}
+        theatrical_4k = {"file_id": "71", "edition_key": "theatrical"}
+        directors = {"file_id": "72", "edition_key": "directors_cut"}
+        part1 = {"file_id": "80", "edition_key": "", "presentation_part_index": 1, "presentation_part_total": 2, "presentation_group_key": "g"}
+        part2 = {"file_id": "81", "edition_key": "", "presentation_part_index": 2, "presentation_part_total": 2, "presentation_group_key": "g"}
+        versions = [theatrical, theatrical_4k, directors, part1, part2]
+        check_cases(self, FILES, [
+            ("another encode of the same cut", f, [{"last_file_id": "70"}, theatrical_4k, versions], True),
+            ("another cut", f, [{"last_file_id": "70"}, directors, versions], False),
+            ("the saved key when the file is not listed", f, [{"last_file_id": "99", "last_edition_key": "directors_cut"}, directors, versions], True),
+            ("the saved key names another cut", f, [{"last_edition_key": "theatrical"}, directors, versions], False),
+            ("no clue keeps the position", f, [{}, directors, versions], True),
+            ("another part has its own clock", f, [{"last_file_id": "80"}, part2, versions], False),
+            ("no shown file yet", f, [{"last_file_id": "70"}, None, versions], True),
+        ])
+
+    def test_fraction(self):
+        f = "Edition_resumeFraction"
+        check_cases(self, FILES, [
+            ("a quarter", f, [750, 3000], lambda v: abs(v - 0.25) < 1e-6),
+            ("no duration", f, [750, None], -1),
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()

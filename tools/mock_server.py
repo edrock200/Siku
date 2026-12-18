@@ -352,6 +352,7 @@ clears one); GET /mock/switch lists them.
                                  farm_catalog=off|empty|bad|fail answers 404 / no categories / malformed / 500.
   watchlist_notices=1            the notifications inbox starts with three watchlist.available rows (Silo Android
                                  #662): Glass City, a long series title, and one without a title
+  logo_fail=1                    every title logo URL fails to load (the detail page shows the title text; Silo Android #1267)
   jellyfin_compat=1              /api/v2/system/info answers as Silo's Jellyfin compatibility listener (a
                                  jellyfin_compat_endpoint problem; Silo Android #1256; log SYSTEM INFO jellyfin_compat_endpoint)
   audiobook_home=1               a "Recently Added Audiobooks" Home row (square covers, no backdrops: the hero frames
@@ -451,6 +452,9 @@ def h(s):
 
 
 def img(kind, key):
+    if kind == "logo" and STATE["switches"].get("logo_fail"):
+        # logo_fail=1: every title logo fails to load (Silo Android #1267: the title text shows instead).
+        return "/mock-img/missing/logo-%s.jpg" % key.replace(":", "_")
     return "/mock-img/%s/%s.jpg" % (kind, key.replace(":", "_"))
 
 

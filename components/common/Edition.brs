@@ -351,3 +351,61 @@ function Edition_playFileId(shown as dynamic, pinned as boolean, tracksPicked as
     if pinned or tracksPicked or fid <> Str_orEmpty(lastFileId) then return fid
     return ""
 end function
+
+' ---------- Resume per edition (Silo Android #1263, DetailResume.kt) ----------
+
+' A saved position the Play button resumes from: more than 30 s in and not within 5 s of a known end
+' (a rewatch keeps one even while the played flag is set); 0 for none.
+function Edition_resumeSeconds(userData as dynamic) as float
+    if userData = invalid or Type(userData) <> "roAssociativeArray" then return 0
+    p = Num_or(userData.position_seconds, 0)
+    if p <= 30 then return 0
+    d = Num_or(userData.duration_seconds, 0)
+    if d > 0 and p >= d - 5 then return 0
+    return p
+end function
+
+' Whether the saved position belongs to the shown file: encodes of one cut share progress, another cut
+' does not, and each part of a multi-part video keeps its own clock. The last-played file decides,
+' else the saved edition key; with neither the position is kept.
+function Edition_savedPositionMatches(userData as dynamic, shown as dynamic, versions as dynamic) as boolean
+    if shown = invalid or Type(shown) <> "roAssociativeArray" then return true
+    if userData = invalid or Type(userData) <> "roAssociativeArray" then return true
+    lastId = Str_orEmpty(userData.last_file_id)
+    last = invalid
+    if lastId <> "" then
+        for each v in Arr_or(versions)
+            if Type(v) = "roAssociativeArray" and Str_orEmpty(v.file_id) = lastId then last = v
+        end for
+    end if
+    if last <> invalid and Str_orEmpty(last.file_id) <> Str_orEmpty(shown.file_id) then
+        if Edition_partOr1(last.presentation_part_index) <> Edition_partOr1(shown.presentation_part_index) then return false
+        multi = false
+        for each v in [last, shown]
+            if Edition_partOr1(v.presentation_part_total) > 1 or Edition_partOr1(v.presentation_part_index) > 1 then multi = true
+        end for
+        if multi and Str_orEmpty(last.presentation_group_key) <> Str_orEmpty(shown.presentation_group_key) then return false
+    end if
+    if last <> invalid then
+        saved = last.edition_key
+    else
+        saved = userData.last_edition_key
+        if not (Type(saved) = "roString" or Type(saved) = "String") then return true
+    end if
+    return Edition_key(saved) = Edition_key(shown.edition_key)
+end function
+
+function Edition_partOr1(v as dynamic) as integer
+    n = Int(Num_or(v, 1))
+    if v = invalid then n = 1
+    return n
+end function
+
+' The Play button's shading: the share of the title already watched, or -1 with no known duration.
+function Edition_resumeFraction(position as float, duration as dynamic) as float
+    d = Num_or(duration, 0)
+    if position <= 0 or d <= 0 then return -1
+    f = position / d
+    if f > 1 then f = 1
+    return f
+end function

@@ -11,7 +11,7 @@
     a11yLabel: what the screen reader says instead of `text` (icon-only buttons)
     timerFill: a timer drawn as a capsule-shaped fill growing from the left, 0 to 1; below 0 (the
       default) none. At rest white 16% over the glass; focused, solid over the capsule at 70% (the
-      skip pills, silo-roku 9b1bccc)
+      skip pills, silo-roku 9b1bccc); on a solid button it shades a resume position (Silo Android #1263)
   SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <component name="PillButton" extends="Group">

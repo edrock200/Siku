@@ -12,6 +12,7 @@ sub init()
     m.backdropHold = m.top.findNode("backdropHold")
     m.backdrop.observeField("loadStatus", "onBackdropStatus")
     m.logo = m.top.findNode("logo")
+    m.logo.observeField("loadStatus", "onDetailLogoStatus")
     m.titleLabel = m.top.findNode("titleLabel")
     m.episodeLine = m.top.findNode("episodeLine")
     m.metaRow = m.top.findNode("metaRow")
@@ -133,6 +134,7 @@ sub init()
     m.selFileId = ""            ' "" = Auto
     m.selEdition = invalid      ' the Edition picked (an Edition_list id, "" = unnamed); invalid = the last-played one
     m.shownFile = ""            ' the file the selectors showed last (target|file_id): tracks belong to a file
+    m.resumeOtherCutLogged = "" ' the title whose saved position was in another edition (logged once)
     m.editionLogKey = ""        ' the edition choice last logged
     m.selAudio = invalid        ' ordinal into audio_tracks; invalid = Auto
     m.selSubtitle = invalid     ' combined subtitle index; invalid = Auto; -1 = Off
@@ -626,10 +628,12 @@ sub renderHero()
     logoUrl = Url_resolve(it.logo_url)
     if not Settings_showTitleArt() then logoUrl = "" ' Settings → General → Show title art
     if t = "season" and Str_isEmpty(it.series_title) then logoUrl = ""
-    m.logo.visible = logoUrl <> ""
-    m.logo.uri = logoUrl
     m.titleLabel.visible = logoUrl = ""
     m.titleLabel.text = heading
+    m.logo.visible = logoUrl <> ""
+    m.logo.uri = logoUrl
+    ' A logo that already failed (the same address again, or a failure reported at once) gives way now.
+    if logoUrl <> "" and m.logo.loadStatus = "failed" then onDetailLogoStatus()
     m.episodeLine.text = epLine
     m.episodeLine.visible = epLine <> ""
 
@@ -795,13 +799,32 @@ sub focusHeroAction(logIt as boolean)
 end sub
 
 ' Resume position of an item or episode from its user_data (seconds), 0 if none.
+' (Silo Android #1263, DetailResume.kt: more than 30 s in and short of the end.)
 function resumeOf(it as dynamic) as float
-    if it = invalid or it.user_data = invalid then return 0
-    p = Content_num(it.user_data.position_seconds)
-    if p <= 0 then return 0
-    d = Content_num(it.user_data.duration_seconds)
-    if d > 0 and p >= d - 5 then return 0
-    return p
+    if it = invalid or Type(it) <> "roAssociativeArray" then return 0
+    return Edition_resumeSeconds(it.user_data)
+end function
+
+' The position Play resumes from on this page: the item's (a series' next-up episode's) saved one,
+' and only while the shown file belongs to the edition it was saved in; another cut starts over.
+function playResume() as float
+    if m.itemType = "series" or m.itemType = "season" then
+        it = m.nextUp
+        versions = playVersions()
+    else
+        it = m.item
+        versions = playVersions()
+    end if
+    r = resumeOf(it)
+    if r <= 0 then return 0
+    if it <> invalid and not Edition_savedPositionMatches(it.user_data, displayVersion(), versions) then
+        if m.resumeOtherCutLogged <> Str_orEmpty(it.content_id) then
+            m.resumeOtherCutLogged = Str_orEmpty(it.content_id)
+            Diag_log("[siku-detail] saved position is in another edition; Play starts over")
+        end if
+        return 0
+    end if
+    return r
 end function
 
 sub updatePrimary()
@@ -813,7 +836,7 @@ sub updatePrimary()
     if t = "series" or t = "season" then
         ep = m.nextUp
         if ep <> invalid then
-            resume = resumeOf(ep)
+            resume = playResume()
             sn = Str_orEmpty(ep.season_number)
             en = Str_orEmpty(ep.episode_number)
             ' A sports series (episode_labels "air_date", Silo Android #1035) reads "Play Nov 20, 2026";
@@ -848,13 +871,21 @@ sub updatePrimary()
             m.playBtn.minWidth = 340
         end if
     else
-        resume = resumeOf(m.item)
+        resume = playResume()
         if resume > 0 then label = TxF("Resume {0}", [Time_clock(resume)])
         versions = Arr_or(m.item.versions)
         canPlay = versions.Count() > 0 or m.item.user_data <> invalid
     end if
     m.playBtn.text = label
     m.playBtn.disabled = not canPlay
+    ' The watched share shades Play while it resumes (Silo Android #1263).
+    fill = -1.0
+    if resume > 0 then
+        resumeItem = m.item
+        if t = "series" or t = "season" then resumeItem = m.nextUp
+        if resumeItem <> invalid and Type(resumeItem.user_data) = "roAssociativeArray" then fill = Edition_resumeFraction(resume, resumeItem.user_data.duration_seconds)
+    end if
+    m.playBtn.timerFill = fill
     m.startOverBtn.visible = resume > 0
     updateSelectors()
 end sub
@@ -2537,12 +2568,14 @@ sub onPlay()
         return
     end if
     params = { itemId: id, title: playTitle() }
-    if m.itemType = "series" or m.itemType = "season" then
-        r = resumeOf(m.nextUp)
+    r = playResume()
+    if r > 0 then
+        params.startPosition = r
     else
-        r = resumeOf(m.item)
+        ' A saved position in another cut must not be resumed by the server either.
+        if m.itemType = "series" or m.itemType = "season" then it = m.nextUp else it = m.item
+        if resumeOf(it) > 0 then params.startPosition = 0
     end if
-    if r > 0 then params.startPosition = r
     applySelections(params, id)
     ThemeMusic_stop()
     Nav_play(params)
@@ -3156,4 +3189,14 @@ sub onPartOfSelected()
     if m.partOfId = "" then return
     Diag_log("[siku-detail] part of link opened row=" + m.partOfId)
     Nav_push("DetailScreen", sameTitleParams({ itemId: m.partOfId, itemType: "episode" }))
+end sub
+
+' A title logo that fails to load gives way to the text title (Silo Android #1267, DetailTitleLogo):
+' the page is never left without its name.
+sub onDetailLogoStatus()
+    if m.logo.loadStatus <> "failed" or not m.logo.visible then return
+    Diag_log("[siku-detail] title logo failed to load; showing the title text")
+    m.logo.visible = false
+    m.titleLabel.visible = true
+    layoutHero()
 end sub

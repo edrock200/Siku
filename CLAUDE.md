@@ -474,6 +474,14 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   instead of "needs an update"; `[siku-servers] connect failed update= jellyfin_compat=true|false server_message=`. Silo's apps
   also read `/Branding/Configuration` on a 404 for older servers: not ported (not v2; ApiTask refuses it). Mock `--switch
   jellyfin_compat=1` (log `SYSTEM INFO jellyfin_compat_endpoint`).
+- Resume per edition (Silo Android #1263, DetailResume.kt; `Edition_resumeSeconds` / `Edition_savedPositionMatches` /
+  `Edition_resumeFraction` in `Edition.brs`, host tests `ResumePerEdition` in `tests/test_edition.py`; DetailScreen `playResume`): Play
+  resumes a saved position over 30 s and short of the end only while the shown file belongs to the cut it was saved in (the
+  last-played file decides: another encode of that cut keeps it, another cut or another part does not; else `last_edition_key`;
+  with neither it is kept); otherwise Play reads Play, Start Over hides and the start sends `startPosition` 0
+  (`[siku-detail] saved position is in another edition; Play starts over`). The solid Play button shades the watched share
+  (PillButton `timerFill`). Logo fallback (#1267): a title logo that fails to load shows the text title (`[siku-detail] title logo
+  failed to load; showing the title text`; mock `--switch logo_fail=1`).
 - Allow requests (Silo Android #610; `ProfileManage_requests*`, host tests `tests/test_profile_manage.py`): while GET
   `/api/v2/profiles` lists `requests_allowed_supported: true`, New / Edit Profile show an Allow requests switch under Child
   Profile. New sends `requests_allowed` (default on; Child on turns it off unless set by hand, Child off resets it); Edit sends it

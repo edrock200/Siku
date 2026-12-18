@@ -130,6 +130,12 @@ sub applyState()
             m.ring.blendColor = "0xFFFFFF24"
         end if
         m.fillBar.blendColor = "0xFFFFFF29"
+        if v = "solid" and m.timed then
+            ' A resume shade on the solid Play button (Silo Android #1263): the watched share solid,
+            ' the rest of the capsule dimmer.
+            m.bg.blendColor = "0xFFFFFF8C"
+            m.fillBar.blendColor = "0xFFFFFFFF"
+        end if
     end if
     if m.top.disabled then m.body.opacity = 0.4 else m.body.opacity = 1.0
     announce(focused)

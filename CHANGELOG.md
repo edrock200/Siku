@@ -3,6 +3,16 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.38.0
+
+December 18, 2026.
+
+**Changed**
+- **Resume knows which cut you were watching:** on a movie with several editions (say a theatrical cut and a director's cut), *Resume* is offered only on the edition you stopped in. Pick another edition and the button says *Play* and starts from the beginning.
+- **See how far you got:** while a title can be resumed, the *Resume* button fills in to show how much you have already watched.
+- Resume now appears only after more than 30 seconds of watching, as in Silo's apps.
+- **No more blank titles:** when a title's logo picture can't be loaded, its page shows the title as text instead of leaving the space empty.
+
 ## v0.37.0
 
 December 17, 2026.
