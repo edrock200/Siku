@@ -528,5 +528,11 @@
   "↓ More below": "↓ Mai multe jos",
   "Play Next Up · {0}": "Redați episodul următor · {0}",
   "Allow requests: {0}": "Cereri permise: {0}",
-  "Siku couldn't save the Home rows.": "Siku nu a putut salva rândurile de pe ecranul Acasă."
+  "Siku couldn't save the Home rows.": "Siku nu a putut salva rândurile de pe ecranul Acasă.",
+  "App and navigation": "Aplicație și navigare",
+  "Connection and version": "Conexiune și versiune",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Limba de rezervă preferată de Silo pentru titluri, descrieri și imagini.",
+  "Language and appearance": "Limbă și aspect",
+  "Quality and episodes": "Calitate și episoade",
+  "Use logo artwork as the title when available.": "Folosiți logoul ca titlu, când este disponibil."
 }

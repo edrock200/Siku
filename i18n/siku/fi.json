@@ -414,5 +414,11 @@
   "↓ More below": "↓ Lisää alapuolella",
   "Play Next Up · {0}": "Toista seuraavat jaksot · {0}",
   "Allow requests: {0}": "Salli pyynnöt: {0}",
-  "Siku couldn't save the Home rows.": "Siku ei voinut tallentaa Etusivun rivejä."
+  "Siku couldn't save the Home rows.": "Siku ei voinut tallentaa Etusivun rivejä.",
+  "App and navigation": "Sovellus ja navigointi",
+  "Connection and version": "Yhteys ja versio",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Varakieli, jota Silo suosii nimissä, kuvauksissa ja kuvituksessa.",
+  "Language and appearance": "Kieli ja ulkoasu",
+  "Quality and episodes": "Laatu ja jaksot",
+  "Use logo artwork as the title when available.": "Käytä logokuvaa nimenä, kun se on saatavilla."
 }

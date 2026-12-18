@@ -420,5 +420,11 @@
   "↓ More below": "↓ Další níže",
   "Play Next Up · {0}": "Přehrát další díl · {0}",
   "Allow requests: {0}": "Povolit žádosti: {0}",
-  "Siku couldn't save the Home rows.": "Siku nemohlo uložit řádky stránky Domů."
+  "Siku couldn't save the Home rows.": "Siku nemohlo uložit řádky stránky Domů.",
+  "App and navigation": "Aplikace a navigace",
+  "Connection and version": "Připojení a verze",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Záložní jazyk, kterému Silo dává přednost u názvů, popisů a obrázků.",
+  "Language and appearance": "Jazyk a vzhled",
+  "Quality and episodes": "Kvalita a díly",
+  "Use logo artwork as the title when available.": "Je-li k dispozici, zobrazí se místo názvu logo."
 }

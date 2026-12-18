@@ -1403,6 +1403,13 @@ sub onFinished()
         exitPlayer()
         return
     end if
+    ' Next episode Off (Silo Android #1270): an episode that ends closes the player cleanly, unless the
+    ' viewer opened the card by hand; a shuffle keeps its own queue.
+    if nextUpOff() and m.endedEarly <> true and not m.upNext.visible then
+        Diag_log("[siku-playback] next episode off: the episode ended; closing the player without Up Next")
+        exitPlayer()
+        return
+    end if
     if (m.isEpisode or m.shuffle <> invalid) and m.nextEpisode <> invalid then
         if m.endedEarly = true then
             if not m.upNext.visible then showUpNext(true) else renderUpNext()
@@ -2406,6 +2413,8 @@ sub checkUpNext(prevPosition as float)
             Diag_log("[siku-playback] closing credits reached at " + Int(creditsAt).ToStr() + " s; the series page moves on")
         end if
     end if
+    ' Next episode Off (playback.next_up_enabled false): no card at the point; the end closes the player.
+    if nextUpOff() then return
     ' Read once per playback: each read copies m.global.settings, and this runs on every tick.
     if m.nextUpPromptSecs = invalid then m.nextUpPromptSecs = Settings_nextUpPromptSeconds()
     if NextUp_crossesPromptPoint(prevPosition, m.position, m.duration, m.nextUpPromptSecs) then
@@ -2436,6 +2445,17 @@ sub checkUpNext(prevPosition as float)
     end if
     showUpNext()
 end sub
+
+' Next episode Off (playback.next_up_enabled false, Silo Android #1270): applies to an episode outside a
+' shuffle. Read once per playback.
+function nextUpOff() as boolean
+    if m.shuffle <> invalid or not m.isEpisode then return false
+    if m.nextUpOffRead = invalid then
+        m.nextUpOffRead = not Settings_nextUpEnabled()
+        if m.nextUpOffRead then Diag_log("[siku-playback] next episode off (playback.next_up_enabled=false): no Up Next card")
+    end if
+    return m.nextUpOffRead
+end function
 
 ' playback.auto_play_next (server, profile_device scope) with the device pref as fallback.
 function autoPlayNext() as boolean

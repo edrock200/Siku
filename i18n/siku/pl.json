@@ -426,5 +426,11 @@
   "↓ More below": "↓ Więcej poniżej",
   "Play Next Up · {0}": "Odtwórz następne odcinki · {0}",
   "Allow requests: {0}": "Zezwalaj na prośby: {0}",
-  "Siku couldn't save the Home rows.": "Aplikacja Siku nie mogła zapisać rzędów ekranu głównego."
+  "Siku couldn't save the Home rows.": "Aplikacja Siku nie mogła zapisać rzędów ekranu głównego.",
+  "App and navigation": "Aplikacja i nawigacja",
+  "Connection and version": "Połączenie i wersja",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Zapasowy język, który Silo preferuje dla tytułów, opisów i grafik.",
+  "Language and appearance": "Język i wygląd",
+  "Quality and episodes": "Jakość i odcinki",
+  "Use logo artwork as the title when available.": "Używaj grafiki logo jako tytułu, gdy jest dostępna."
 }

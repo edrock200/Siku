@@ -522,5 +522,11 @@
   "↓ More below": "↓ Thêm ở dưới",
   "Play Next Up · {0}": "Phát tập tiếp theo · {0}",
   "Allow requests: {0}": "Cho phép yêu cầu: {0}",
-  "Siku couldn't save the Home rows.": "Siku không thể lưu các hàng Trang chủ."
+  "Siku couldn't save the Home rows.": "Siku không thể lưu các hàng Trang chủ.",
+  "App and navigation": "Ứng dụng và điều hướng",
+  "Connection and version": "Kết nối và phiên bản",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Ngôn ngữ dự phòng Silo ưu tiên cho tiêu đề, mô tả và ảnh minh họa.",
+  "Language and appearance": "Ngôn ngữ và giao diện",
+  "Quality and episodes": "Chất lượng và tập",
+  "Use logo artwork as the title when available.": "Dùng hình logo làm tiêu đề khi có."
 }

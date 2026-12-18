@@ -417,5 +417,11 @@
   "Watch Credits": "Voir le générique",
   "Play Next Up · {0}": "Lire l’épisode suivant · {0}",
   "Allow requests: {0}": "Autoriser les demandes : {0}",
-  "Siku couldn't save the Home rows.": "Siku n’a pas pu enregistrer les rangées de l’Accueil."
+  "Siku couldn't save the Home rows.": "Siku n’a pas pu enregistrer les rangées de l’Accueil.",
+  "App and navigation": "App et navigation",
+  "Connection and version": "Connexion et version",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Langue de repli que Silo privilégie pour les titres, les descriptions et les visuels.",
+  "Language and appearance": "Langue et apparence",
+  "Quality and episodes": "Qualité et épisodes",
+  "Use logo artwork as the title when available.": "Utilise le logo comme titre lorsqu’il est disponible."
 }

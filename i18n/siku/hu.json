@@ -522,5 +522,11 @@
   "↓ More below": "↓ Továbbiak lent",
   "Play Next Up · {0}": "Következő epizód · {0}",
   "Allow requests: {0}": "Kérések engedélyezése: {0}",
-  "Siku couldn't save the Home rows.": "A Siku nem tudta menteni a Kezdőlap sorait."
+  "Siku couldn't save the Home rows.": "A Siku nem tudta menteni a Kezdőlap sorait.",
+  "App and navigation": "Alkalmazás és navigáció",
+  "Connection and version": "Kapcsolat és verzió",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "A tartaléknyelv, amelyet a Silo a címekhez, leírásokhoz és borítóképekhez előnyben részesít.",
+  "Language and appearance": "Nyelv és megjelenés",
+  "Quality and episodes": "Minőség és epizódok",
+  "Use logo artwork as the title when available.": "Logógrafika használata címként, ha elérhető."
 }

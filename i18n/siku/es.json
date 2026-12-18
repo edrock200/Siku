@@ -417,5 +417,11 @@
   "Watch Credits": "Ver créditos",
   "Play Next Up · {0}": "Reproducir Próximos · {0}",
   "Allow requests: {0}": "Permitir solicitudes: {0}",
-  "Siku couldn't save the Home rows.": "Siku no pudo guardar las filas de Inicio."
+  "Siku couldn't save the Home rows.": "Siku no pudo guardar las filas de Inicio.",
+  "App and navigation": "App y navegación",
+  "Connection and version": "Conexión y versión",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Idioma alternativo que Silo prefiere para títulos, descripciones e imágenes.",
+  "Language and appearance": "Idioma y apariencia",
+  "Quality and episodes": "Calidad y episodios",
+  "Use logo artwork as the title when available.": "Usa el logotipo como título cuando esté disponible."
 }

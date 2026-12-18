@@ -528,5 +528,11 @@
   "↓ More below": "↓ Lainnya di bawah",
   "Play Next Up · {0}": "Putar episode berikutnya · {0}",
   "Allow requests: {0}": "Izinkan permintaan: {0}",
-  "Siku couldn't save the Home rows.": "Siku tidak dapat menyimpan baris Beranda."
+  "Siku couldn't save the Home rows.": "Siku tidak dapat menyimpan baris Beranda.",
+  "App and navigation": "Aplikasi dan navigasi",
+  "Connection and version": "Koneksi dan versi",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Bahasa cadangan yang diutamakan Silo untuk judul, deskripsi, dan artwork.",
+  "Language and appearance": "Bahasa dan tampilan",
+  "Quality and episodes": "Kualitas dan episode",
+  "Use logo artwork as the title when available.": "Gunakan gambar logo sebagai judul jika tersedia."
 }

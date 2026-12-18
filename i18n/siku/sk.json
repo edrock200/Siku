@@ -528,5 +528,11 @@
   "↓ More below": "↓ Viac nižšie",
   "Play Next Up · {0}": "Prehrať ďalšiu epizódu · {0}",
   "Allow requests: {0}": "Povoliť žiadosti: {0}",
-  "Siku couldn't save the Home rows.": "Siku nedokázalo uložiť rady domovskej obrazovky."
+  "Siku couldn't save the Home rows.": "Siku nedokázalo uložiť rady domovskej obrazovky.",
+  "App and navigation": "Aplikácia a navigácia",
+  "Connection and version": "Pripojenie a verzia",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Záložný jazyk, ktorý Silo uprednostňuje pre názvy, popisy a obrázky.",
+  "Language and appearance": "Jazyk a vzhľad",
+  "Quality and episodes": "Kvalita a epizódy",
+  "Use logo artwork as the title when available.": "Ak je k dispozícii, použije sa ako názov titulu logo."
 }

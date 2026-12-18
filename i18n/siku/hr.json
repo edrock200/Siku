@@ -426,5 +426,11 @@
   "↓ More below": "↓ Još ispod",
   "Play Next Up · {0}": "Pokreni sljedeću epizodu · {0}",
   "Allow requests: {0}": "Dopusti zahtjeve: {0}",
-  "Siku couldn't save the Home rows.": "Siku nije uspio spremiti retke Početne."
+  "Siku couldn't save the Home rows.": "Siku nije uspio spremiti retke Početne.",
+  "App and navigation": "Aplikacija i navigacija",
+  "Connection and version": "Veza i verzija",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Zamjenski jezik koji Silo preferira za naslove, opise i slike.",
+  "Language and appearance": "Jezik i izgled",
+  "Quality and episodes": "Kvaliteta i epizode",
+  "Use logo artwork as the title when available.": "Koristi logotip kao naslov kada je dostupan."
 }

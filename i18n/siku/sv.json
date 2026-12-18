@@ -414,5 +414,11 @@
   "↓ More below": "↓ Mer nedanför",
   "Play Next Up · {0}": "Spela nästa avsnitt · {0}",
   "Allow requests: {0}": "Tillåt förfrågningar: {0}",
-  "Siku couldn't save the Home rows.": "Siku kunde inte spara raderna på Hem."
+  "Siku couldn't save the Home rows.": "Siku kunde inte spara raderna på Hem.",
+  "App and navigation": "App och navigering",
+  "Connection and version": "Anslutning och version",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Reservspråk som Silo föredrar för titlar, beskrivningar och bilder.",
+  "Language and appearance": "Språk och utseende",
+  "Quality and episodes": "Kvalitet och avsnitt",
+  "Use logo artwork as the title when available.": "Använd logotypgrafik som titel när det finns."
 }

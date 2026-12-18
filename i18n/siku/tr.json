@@ -414,5 +414,11 @@
   "↓ More below": "↓ Aşağıda daha fazlası",
   "Play Next Up · {0}": "Sıradaki bölümü oynat · {0}",
   "Allow requests: {0}": "İsteklere izin ver: {0}",
-  "Siku couldn't save the Home rows.": "Siku, Ana sayfa satırlarını kaydedemedi."
+  "Siku couldn't save the Home rows.": "Siku, Ana sayfa satırlarını kaydedemedi.",
+  "App and navigation": "Uygulama ve gezinme",
+  "Connection and version": "Bağlantı ve sürüm",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Silo’nun başlıklar, açıklamalar ve görseller için tercih ettiği yedek dil.",
+  "Language and appearance": "Dil ve görünüm",
+  "Quality and episodes": "Kalite ve bölümler",
+  "Use logo artwork as the title when available.": "Varsa başlık olarak logo görselini kullanır."
 }

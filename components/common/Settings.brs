@@ -37,6 +37,9 @@ function Settings_keyDefs() as object
         { key: "playback.auto_skip_credits", rev: 1, def: false }
         { key: "playback.auto_play_next", rev: 1, def: true }
         { key: "playback.next_up_prompt_seconds", rev: 1, def: 30 }
+        ' Next episode Off (Silo Android #1270, silo-roku #182): manifest revision 33; "optional" so an
+        ' older server that refuses the key does not fail the whole read.
+        { key: "playback.next_up_enabled", rev: 33, def: true, optional: true }
         { key: "playback.subtitle_appearance", rev: 1, def: Settings_defaultAppearance() }
         { key: "player.subtitle_sync_ms", rev: 1, def: 0 }
         { key: "player.hdr_enabled", rev: 1, def: true }
@@ -68,7 +71,7 @@ end function
 
 ' The keys written at profile_device scope; "Reset Playback Overrides" deletes each of them.
 function Settings_deviceKeys() as object
-    return ["playback.preferred_quality", "playback.max_bitrate_kbps", "playback.audio_language", "playback.intro_skip_mode", "playback.buffering_quality_mode", "playback.auto_skip_credits", "playback.auto_play_next", "playback.next_up_prompt_seconds", "playback.subtitle_appearance", "player.subtitle_sync_ms", "player.hdr_enabled", "player.dolby_vision_enabled", "player.dv_profile7_hdr10_fallback"]
+    return ["playback.preferred_quality", "playback.max_bitrate_kbps", "playback.audio_language", "playback.intro_skip_mode", "playback.buffering_quality_mode", "playback.auto_skip_credits", "playback.auto_play_next", "playback.next_up_enabled", "playback.next_up_prompt_seconds", "playback.subtitle_appearance", "player.subtitle_sync_ms", "player.hdr_enabled", "player.dolby_vision_enabled", "player.dv_profile7_hdr10_fallback"]
 end function
 
 ' Quoted keys keep their camelCase: Roku lower-cases unquoted AA-literal keys, FormatJson writes
@@ -361,6 +364,27 @@ function Settings_autoPlayNext() as boolean
     v = Settings_value("playback.auto_play_next", invalid)
     if v = invalid then v = Settings_prefs().autoPlayNext
     return v <> false
+end function
+
+' The server stores playback.next_up_enabled (manifest revision 33): only then is "Off" offered.
+function Settings_supportsNextUpEnabled() as boolean
+    return Settings_state().manifestRevision >= 33
+end function
+
+' Whether Up Next opens near or at the end of an episode (playback.next_up_enabled); always on with a
+' server that does not store the key.
+function Settings_nextUpEnabled() as boolean
+    if not Settings_supportsNextUpEnabled() then return true
+    v = Settings_value("playback.next_up_enabled", true)
+    if Type(v) = "roBoolean" or Type(v) = "Boolean" then return v
+    return true
+end function
+
+' Settings › Playback › Next episode (Silo Android #1270, NextEpisodeMode): "off" | "auto" | "ask" (pure).
+function Settings_nextEpisodeMode(upNextOn as boolean, autoOn as boolean) as string
+    if not upNextOn then return "off"
+    if autoOn then return "auto"
+    return "ask"
 end function
 
 ' Seconds before the end of an episode to show Up Next (0 = at the end).

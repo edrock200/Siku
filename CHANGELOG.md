@@ -3,6 +3,14 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.39.0
+
+December 18, 2026.
+
+**Changed**
+- **Next episode: Auto-play, Ask or Off.** *Settings › Playback › Next episode* replaces the *Auto-Play Next Episode* switch. *Auto-play* counts down and plays the next episode, *Ask* shows the Up Next card without a countdown, and *Off* (on Silo servers that support it) shows no Up Next card at all: when an episode ends, the player simply closes. Shuffles keep playing their own queue.
+- **Updated translations** from Silo's latest catalog.
+
 ## v0.38.0
 
 December 18, 2026.

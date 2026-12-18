@@ -524,5 +524,11 @@
   "↓ More below": "↓ Més avall",
   "Play Next Up · {0}": "Reprodueix el següent · {0}",
   "Allow requests: {0}": "Permet les sol·licituds: {0}",
-  "Siku couldn't save the Home rows.": "Siku no ha pogut desar les files d’Inici."
+  "Siku couldn't save the Home rows.": "Siku no ha pogut desar les files d’Inici.",
+  "App and navigation": "Aplicació i navegació",
+  "Connection and version": "Connexió i versió",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Idioma alternatiu que Silo prefereix per als títols, les descripcions i les imatges.",
+  "Language and appearance": "Idioma i aparença",
+  "Quality and episodes": "Qualitat i episodis",
+  "Use logo artwork as the title when available.": "Utilitza el logotip com a títol quan estigui disponible."
 }

@@ -268,7 +268,9 @@ function buildPane(catId as string) as object
         Conn_appendConnectionGroup(out)
 
         out.Push({ kind: "header", text: Tx("Episodes") })
-        out.Push({ kind: "row", row: rowDef("autoPlayNext", "toggle", Tx("Auto-Play Next Episode")) })
+        ' Next episode: Auto-play / Ask / Off (Silo Android #1270; Off only with a server that stores
+        ' playback.next_up_enabled). Replaces the Auto-Play Next Episode switch.
+        out.Push({ kind: "row", row: rowDef("nextEpisode", "choice", Tx("Next episode")) })
         out.Push({ kind: "row", row: rowDef("showNextUp", "choice", Tx("Show Next Up")) })
         out.Push({ kind: "row", row: rowDef("skipIntros", "choice", Tx("Skip Intros")) })
         out.Push({ kind: "row", row: rowDef("skipCredits", "toggle", Tx("Skip Credits")) })
@@ -422,8 +424,8 @@ function rowValue(row as object) as string
         return onOff(Settings_tsCopy())
     else if id = "progressiveRemux" then
         return onOff(Settings_progressiveRemux())
-    else if id = "autoPlayNext" then
-        return onOff(Settings_autoPlayNext())
+    else if id = "nextEpisode" then
+        return Settings_optionLabel(rowOptions(row), nextEpisodeMode())
     else if id = "showNextUp" then
         return nextUpPromptLabel(Settings_nextUpPromptSeconds())
     else if id = "skipIntros" then
@@ -526,6 +528,10 @@ function rowOptions(row as object) as object
         return Settings_bitrateChoices(Settings_maxBitrateKbps())
     else if id = "audioLanguage" then
         return Settings_languageOptions("playback.audio_language")
+    else if id = "nextEpisode" then
+        out = [{ value: "auto", label: Tx("Auto-play") }, { value: "ask", label: Tx("Ask") }]
+        if Settings_supportsNextUpEnabled() then out.Push({ value: "off", label: Tx("Off") })
+        return out
     else if id = "showNextUp" then
         out = []
         for each v in [0, 10, 30, 60, 120]
@@ -589,6 +595,8 @@ function rowCurrent(row as object) as dynamic
         return Settings_maxBitrateKbps()
     else if id = "audioLanguage" then
         return Settings_audioLanguagePick(Settings_value("playback.audio_language", ""))
+    else if id = "nextEpisode" then
+        return nextEpisodeMode()
     else if id = "showNextUp" then
         return Settings_nextUpPromptSeconds()
     else if id = "skipIntros" then
@@ -1229,9 +1237,17 @@ sub applyChoice(row as object, value as dynamic)
     else if id = "progressiveRemux" then
         savePref("progressiveRemux", value = true)
         refreshValues()
-    else if id = "autoPlayNext" then
-        beginWrites(1)
-        putValue("playback.auto_play_next", "profile_device", value = true)
+    else if id = "nextEpisode" then
+        ' Both keys, as Android's NextEpisodeMode writes them: Off = no Up Next and no auto-play.
+        mode = Str_orEmpty(value)
+        if Settings_supportsNextUpEnabled() then
+            beginWrites(2)
+            putValue("playback.next_up_enabled", "profile_device", mode <> "off")
+        else
+            beginWrites(1)
+        end if
+        putValue("playback.auto_play_next", "profile_device", mode = "auto")
+        Diag_log("[siku-settings] next episode mode=" + mode)
     else if id = "showNextUp" then
         beginWrites(1)
         putValue("playback.next_up_prompt_seconds", "profile_device", Int(Content_numOr(value, 30)))
@@ -1474,3 +1490,8 @@ end function
 ' SignOutFlow.brs hook (Settings draws its own question, so nothing to refocus here).
 sub SignOut_afterCancel()
 end sub
+
+' Settings › Playback › Next episode, from playback.next_up_enabled and playback.auto_play_next.
+function nextEpisodeMode() as string
+    return Settings_nextEpisodeMode(Settings_nextUpEnabled(), Settings_autoPlayNext())
+end function

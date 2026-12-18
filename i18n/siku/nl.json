@@ -414,5 +414,11 @@
   "↓ More below": "↓ Meer hieronder",
   "Play Next Up · {0}": "Volgende afspelen · {0}",
   "Allow requests: {0}": "Aanvragen toestaan: {0}",
-  "Siku couldn't save the Home rows.": "Siku kan de Home-rijen niet opslaan."
+  "Siku couldn't save the Home rows.": "Siku kan de Home-rijen niet opslaan.",
+  "App and navigation": "App en navigatie",
+  "Connection and version": "Verbinding en versie",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Terugvaltaal die Silo verkiest voor titels, beschrijvingen en artwork.",
+  "Language and appearance": "Taal en weergave",
+  "Quality and episodes": "Kwaliteit en afleveringen",
+  "Use logo artwork as the title when available.": "Gebruik logoafbeeldingen als titel wanneer beschikbaar."
 }

@@ -482,6 +482,13 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   (`[siku-detail] saved position is in another edition; Play starts over`). The solid Play button shades the watched share
   (PillButton `timerFill`). Logo fallback (#1267): a title logo that fails to load shows the text title (`[siku-detail] title logo
   failed to load; showing the title text`; mock `--switch logo_fail=1`).
+- Next episode (Silo Android #1270, silo-roku #182; `Settings_nextUpEnabled` / `Settings_supportsNextUpEnabled` /
+  `Settings_nextEpisodeMode`, host tests `tests/test_next_episode.py`; PlayerScreen `nextUpOff`): Settings › Playback › Next episode
+  (Auto-play / Ask, and Off while the manifest revision is 33 or later) writes `playback.next_up_enabled` (`optional` key, rev 33) and
+  `playback.auto_play_next` at `profile_device` (Off = both false). With Off an episode outside a shuffle opens no Up Next card at
+  the point and the player closes when it ends, unless the viewer opened the card by hand. Console: `[siku-settings] next episode
+  mode=auto|ask|off`, `[siku-playback] next episode off (playback.next_up_enabled=false): no Up Next card`, `next episode off: the
+  episode ended; closing the player without Up Next`. Mock: `--settings-revision 33` stores the key.
 - Allow requests (Silo Android #610; `ProfileManage_requests*`, host tests `tests/test_profile_manage.py`): while GET
   `/api/v2/profiles` lists `requests_allowed_supported: true`, New / Edit Profile show an Allow requests switch under Child
   Profile. New sends `requests_allowed` (default on; Child on turns it off unless set by hand, Child off resets it); Edit sends it

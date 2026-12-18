@@ -522,5 +522,11 @@
   "↓ More below": "↓ Veel all",
   "Play Next Up · {0}": "Esita järgmine osa · {0}",
   "Allow requests: {0}": "Luba taotlused: {0}",
-  "Siku couldn't save the Home rows.": "Siku ei saanud Avalehe ridu salvestada."
+  "Siku couldn't save the Home rows.": "Siku ei saanud Avalehe ridu salvestada.",
+  "App and navigation": "Rakendus ja navigeerimine",
+  "Connection and version": "Ühendus ja versioon",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Varukeel, mida Silo eelistab pealkirjade, kirjelduste ja piltide jaoks.",
+  "Language and appearance": "Keel ja välimus",
+  "Quality and episodes": "Kvaliteet ja osad",
+  "Use logo artwork as the title when available.": "Kasutab võimalusel pealkirjana logograafikat."
 }

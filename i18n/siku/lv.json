@@ -534,5 +534,11 @@
   "↓ More below": "↓ Vairāk apakšā",
   "Play Next Up · {0}": "Atskaņot nākamo epizodi · {0}",
   "Allow requests: {0}": "Atļaut pieprasījumus: {0}",
-  "Siku couldn't save the Home rows.": "Siku neizdevās saglabāt sadaļas „Sākums” rindas."
+  "Siku couldn't save the Home rows.": "Siku neizdevās saglabāt sadaļas „Sākums” rindas.",
+  "App and navigation": "Lietotne un navigācija",
+  "Connection and version": "Savienojums un versija",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Rezerves valoda, kurai Silo dod priekšroku nosaukumiem, aprakstiem un attēliem.",
+  "Language and appearance": "Valoda un izskats",
+  "Quality and episodes": "Kvalitāte un epizodes",
+  "Use logo artwork as the title when available.": "Izmantot logotipa attēlu kā nosaukumu, ja tas ir pieejams."
 }

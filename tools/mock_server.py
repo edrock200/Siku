@@ -4722,6 +4722,7 @@ SETTINGS_DEFS = {
     "playback.auto_play_next": (1, True, ["profile", "profile_device"], ["profile_device", "profile"]),
     "playback.auto_play_next_preview": (1, False, ["profile", "profile_device"], ["profile_device", "profile"]),
     "playback.next_up_prompt_seconds": (1, 30, ["profile", "profile_device"], ["profile_device", "profile"]),
+    "playback.next_up_enabled": (33, True, ["profile", "profile_device"], ["profile_device", "profile"]),
     "playback.subtitle_appearance": (1, {"fontSize": "large", "fontFamily": "sans-serif", "fontColor": "#ffffff", "backgroundColor": "#000000",
                                          "backgroundStyle": "box", "backgroundOpacity": 75, "textOpacity": 100, "textOutline": False,
                                          "textOutlineColor": "#000000", "position": "bottom"},

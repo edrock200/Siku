@@ -432,5 +432,11 @@
   "↓ More below": "↓ Ще нижче",
   "Play Next Up · {0}": "Пуск: наступні епізоди · {0}",
   "Allow requests: {0}": "Дозволити запити: {0}",
-  "Siku couldn't save the Home rows.": "Siku не вдалося зберегти ряди Головної."
+  "Siku couldn't save the Home rows.": "Siku не вдалося зберегти ряди Головної.",
+  "App and navigation": "Застосунок і навігація",
+  "Connection and version": "З’єднання й версія",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Резервна мова, якій Silo надає перевагу для назв, описів і обкладинок.",
+  "Language and appearance": "Мова й вигляд",
+  "Quality and episodes": "Якість і епізоди",
+  "Use logo artwork as the title when available.": "Використовувати логотип як назву, якщо він є."
 }

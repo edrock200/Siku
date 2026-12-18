@@ -432,5 +432,11 @@
   "↓ More below": "↓ Ещё ниже",
   "Play Next Up · {0}": "Следующая серия · {0}",
   "Allow requests: {0}": "Разрешить запросы: {0}",
-  "Siku couldn't save the Home rows.": "Siku не удалось сохранить ряды на экране «Главная»."
+  "Siku couldn't save the Home rows.": "Siku не удалось сохранить ряды на экране «Главная».",
+  "App and navigation": "Приложение и навигация",
+  "Connection and version": "Подключение и версия",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Резервный язык, который Silo предпочитает для названий, описаний и обложек.",
+  "Language and appearance": "Язык и внешний вид",
+  "Quality and episodes": "Качество и серии",
+  "Use logo artwork as the title when available.": "Показывать логотип вместо названия, если он есть."
 }

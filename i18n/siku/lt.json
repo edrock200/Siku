@@ -534,5 +534,11 @@
   "↓ More below": "↓ Daugiau apačioje",
   "Play Next Up · {0}": "Leisti kitą epizodą · {0}",
   "Allow requests: {0}": "Leisti užklausas: {0}",
-  "Siku couldn't save the Home rows.": "„Siku“ nepavyko išsaugoti pagrindinio ekrano eilučių."
+  "Siku couldn't save the Home rows.": "„Siku“ nepavyko išsaugoti pagrindinio ekrano eilučių.",
+  "App and navigation": "Programa ir naršymas",
+  "Connection and version": "Ryšys ir versija",
+  "Fallback language Silo prefers for titles, descriptions, and artwork.": "Atsarginė kalba, kuriai „Silo“ teikia pirmenybę pavadinimams, aprašymams ir iliustracijoms.",
+  "Language and appearance": "Kalba ir išvaizda",
+  "Quality and episodes": "Kokybė ir epizodai",
+  "Use logo artwork as the title when available.": "Kai įmanoma, vietoj pavadinimo rodoma logotipo grafika."
 }
