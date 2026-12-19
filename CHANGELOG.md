@@ -3,6 +3,13 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.40.0
+
+December 19, 2026.
+
+**Fixed**
+- **Card badges no longer run into the episode count:** on a series poster that shows how many episodes are left, a two-digit count (say *12*) is wider than the watched check, and the badges along the top could run into it. They now stop short of the count, as in Silo's apps.
+
 ## v0.39.0
 
 December 18, 2026.

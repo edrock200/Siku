@@ -113,7 +113,11 @@ sub OvDraw_badges(c as object, spec as object, prefs as object, copy as object)
     ' 12) and lift clear of a progress bar (Silo Android #882; Siku's bar floats 18 px up).
     c.bottomInset = Ovl_bottomInset(shape, k, Ovl_isTrue(spec.progress), WatchProgress_metrics().clearance)
     ' The top row stops short of the watch-status corner (none on a landscape card).
-    reserve = Ovl_topRowEnd(spec.check.inset, spec.check.size, k)
+    ' A count of episodes left can be wider than the check: the row clears the pill as measured
+    ' (Silo Android #1287 / #1288, silo-roku #185).
+    statusWidth = spec.check.size
+    if spec.remaining > 0 and spec.check.size > 0 then statusWidth = OvDraw_countWidth(spec)
+    reserve = Ovl_topRowEnd(spec.check.inset, statusWidth, k)
     if look.band then
         OvDraw_bandTop(c, resolved.topLeft, c.width - reserve)
         both = []
@@ -523,13 +527,20 @@ end sub
 ' The episodes left on a dark capsule the check's size, in its place (the web's CardWatchStatus,
 ' Silo Android #882): black 65% with a 1 px white 20% ring and the number in Bold at half its height
 ' (11 at the reference width), 0.4 em padded and 1 px bordered each side, never narrower than tall.
-sub OvDraw_countDisc(c as object, spec as object)
+' The count pill's width (never narrower than tall), as drawn by OvDraw_countDisc.
+function OvDraw_countWidth(spec as object) as integer
     size = Int(spec.check.size)
     label = Int(spec.remaining).ToStr()
     numberFont = OvDraw_font(700, Int(size / 2))
     width = OvDraw_textWidth(numberFont, label) + 0.8 * Int(size / 2) + 2
     if width < size then width = size
-    w = OvDraw_whole(width)
+    return OvDraw_whole(width)
+end function
+
+sub OvDraw_countDisc(c as object, spec as object)
+    size = Int(spec.check.size)
+    label = Int(spec.remaining).ToStr()
+    w = OvDraw_countWidth(spec)
     if c.look = invalid then c.look = Ovl_presetLook("classic")
     if c.k = invalid then c.k = 1.0
     sprite = OvDraw_sprite(c, "disc|" + label + "|" + size.ToStr(), w, size, 0, { discLabel: label })
