@@ -1,5 +1,10 @@
 # Siku
 
+> [!IMPORTANT]
+> **Siku is retired and gets no more updates.** Silo now has its own official Roku app: please use [Silo for Roku](https://github.com/Silo-Server/silo-roku) instead ([download](https://github.com/Silo-Server/silo-roku/releases) · [install guide](https://github.com/Silo-Server/silo-roku/blob/main/docs/sideloading.md)). It is still a pre-release, so you sideload it as you did Siku, and it replaces Siku on your Roku.
+>
+> The last version, [v0.41.0](https://github.com/edrock200/Siku/releases/tag/v0.41.0), stays available, but it will not be fixed if a future Silo server update breaks it. Everything below describes Siku as it was.
+
 **Siku is a Roku client for [Silo](https://github.com/Silo-Server/silo-server), the self-hosted media server.**
 
 Siku brings your Silo library to Roku TVs and streaming players. It is a port of the official [Silo Android TV client](https://github.com/Silo-Server/silo-android) to Roku SceneGraph and BrightScript, and aims to look, feel and behave like it on a 10-foot, remote-driven screen.
