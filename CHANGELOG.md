@@ -3,6 +3,15 @@
 What changed in each version of Siku, in plain language. The newest version is at the top.
 Each release on GitHub shows its section from this file.
 
+## v0.41.0
+
+December 21, 2026.
+
+**Changed**
+- **Subtitles start on the film, not a commentary:** when Siku turns subtitles on by itself, a commentary track (*Commentary with the director*, *Commentaire*) now comes after every other track in your language, so a film starts on its own dialogue or SDH subtitles. A commentary is still picked when it is the only track in that language, and a series you watch with a commentary keeps it, as in Silo's apps.
+- **Up Next says *Exit Playback*:** the Up Next card's button that leaves the player now reads *Exit Playback* with a close icon instead of *Back*. The buttons grow to fit longer translations, and *Keep Watching* and *Exit Playback* sit side by side when both fit.
+- **Updated translations** from Silo's latest catalog.
+
 ## v0.40.0
 
 December 19, 2026.

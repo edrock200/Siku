@@ -191,6 +191,7 @@ sub resetPlaybackState()
     m.nextIsEpisode = true
     m.onDeck = []
     m.upNextCompact = false
+    m.upNextPaired = false
     m.seriesTitle = ""
     m.shuffleRefreshed = false
     m.shuffleAdvancing = false
@@ -2676,9 +2677,17 @@ sub layoutUpNextButtons()
         y = 340
         stepY = 84
     end if
+    ' Keep Watching and Exit Playback share a row when both fit the panel, else they stack
+    ' (Silo Android #1046, as on Apple TV).
+    m.upNextPaired = m.unKeepBtn.visible and m.unBackBtn.visible and UpNext_pairFits(m.unKeepBtn.width, m.unBackBtn.width)
+    paired = m.upNextPaired
     for each b in btns
-        b.translation = [0, y]
-        y = y + stepY
+        if paired and b.isSameNode(m.unBackBtn) then
+            b.translation = [m.unKeepBtn.width + UpNext_pairGap(), m.unKeepBtn.translation[1]]
+        else
+            b.translation = [0, y]
+            y = y + stepY
+        end if
     end for
     m.upNextButtons = btns
     if m.upNextIndex = invalid or m.upNextIndex >= btns.Count() then m.upNextIndex = 0
@@ -4129,9 +4138,22 @@ function handleUpNextKey(key as string) as boolean
         end if
         return true
     end if
-    if key = "down" then
-        if m.upNextIndex < btns.Count() - 1 then
-            m.upNextIndex = m.upNextIndex + 1
+    cur = invalid
+    if m.upNextIndex < btns.Count() then cur = btns[m.upNextIndex]
+    onKeep = m.upNextPaired = true and cur <> invalid and cur.isSameNode(m.unKeepBtn)
+    onExit = m.upNextPaired = true and cur <> invalid and cur.isSameNode(m.unBackBtn)
+    if key = "right" and onKeep then
+        m.upNextIndex = m.upNextIndex + 1
+        focusUpNext()
+    else if key = "left" and onExit then
+        m.upNextIndex = m.upNextIndex - 1
+        focusUpNext()
+    else if key = "down" then
+        ' From the shared row's left button Down skips its neighbour.
+        stepDown = 1
+        if onKeep then stepDown = 2
+        if m.upNextIndex + stepDown <= btns.Count() - 1 then
+            m.upNextIndex = m.upNextIndex + stepDown
             focusUpNext()
         else if onDeckShown() and m.onDeckGroup.visible then
             m.onDeckRow.setFocus(true)
@@ -4139,12 +4161,31 @@ function handleUpNextKey(key as string) as boolean
         cancelUpNextCountdown()
         m.unPlayBtn.text = Tx("Play Next Up")
     else if key = "up" then
-        if m.upNextIndex > 0 then m.upNextIndex = m.upNextIndex - 1
+        stepUp = 1
+        if onExit then stepUp = 2
+        if m.upNextIndex - stepUp >= 0 then m.upNextIndex = m.upNextIndex - stepUp
         focusUpNext()
     else if key = "back" then
         keepWatching()
     end if
     return true
+end function
+
+' The Up Next panel's width (its text column, 620 px) and the gap between the
+' shared row's two buttons.
+function UpNext_panelWidth() as integer
+    return 620
+end function
+
+function UpNext_pairGap() as integer
+    return 16
+end function
+
+function UpNext_pairFits(keepWidth as dynamic, exitWidth as dynamic) as boolean
+    k = Num_or(keepWidth, 0)
+    e = Num_or(exitWidth, 0)
+    if k <= 0 or e <= 0 then return false
+    return k + UpNext_pairGap() + e <= UpNext_panelWidth()
 end function
 
 function handleHudKey(key as string) as boolean

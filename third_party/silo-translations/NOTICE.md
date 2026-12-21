@@ -4,7 +4,7 @@ Siku's interface translations are drawn from the translation catalogs that ship 
 AGPL-3.0 projects, used under that license:
 
 - `android/`: `android-shared/src/androidMain/res/values*/strings_catalog.xml` from
-  Silo-Server/silo-android at 974c4b477 (catalog 2026.12.18, which adds the Next episode choices; 765358ac2 added `setup.error.jellyfinCompat`; 090915d1b added "Original language",
+  Silo-Server/silo-android at f91885807 (catalog 2026.12.20, which adds `upNext.close` "Exit Playback"; 974c4b477 added the Next episode choices; 765358ac2 added `setup.error.jellyfinCompat`; 090915d1b added "Original language",
   `newProfile.requestsAllowed` and `notifications.type.watchlistAvailable`; the catalog languages came with 63c898084): English, Spanish,
   German, French, Brazilian Portuguese, Dutch, Italian, Polish, Turkish, Swedish, Danish,
   Norwegian Bokmål, Finnish, Czech, Croatian, Russian, Ukrainian, Hungarian, Romanian, Slovak,

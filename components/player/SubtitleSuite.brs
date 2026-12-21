@@ -180,6 +180,7 @@ function Subs_buildTrack(t as object) as dynamic
     return {
         label: Subs_trackLabel(t)
         rawLabel: Str_orEmpty(t.label)
+        title: Str_orEmpty(t.title)
         url: su
         language: Str_orEmpty(t.language)
         trackId: Str_orEmpty(t.track_id)
@@ -202,6 +203,7 @@ function Subs_renditionTrack(t as object, rendition as object) as object
     return {
         label: Subs_trackLabel(t)
         rawLabel: Str_orEmpty(t.label)
+        title: Str_orEmpty(t.title)
         url: ""
         language: Str_orEmpty(t.language)
         trackId: Str_orEmpty(t.track_id)
@@ -325,7 +327,12 @@ function Subs_autoBest(tracks as object, target as string, forcedOnly as boolean
         t = tracks[i]
         if (target = "" or Subs_autoLangKey(t.language) = target) and (not forcedOnly or t.forced) then
             r = Subs_autoRank(t)
-            if sig <> invalid then r = r - 1000 * Subs_signatureScore(t, sig)
+            ' With a series signature its role leads (Silo Android #1305): a series watched with the
+            ' film's subtitles never moves to a commentary, nor the reverse; then the signature score.
+            if sig <> invalid then
+                if Subs_isCommentaryTrack(t) <> Subs_isCommentaryLabel(Str_orEmpty(sig.label)) then r = r + 1000000
+                r = r - 10000 * Subs_signatureScore(t, sig)
+            end if
             if best < 0 or r < bestRank then
                 best = i
                 bestRank = r
@@ -335,9 +342,11 @@ function Subs_autoBest(tracks as object, target as string, forcedOnly as boolean
     return best
 end function
 
-' autoSubtitlePreferenceOrder as one number, lower is better: forced, then SDH, then the source.
+' autoSubtitlePreferenceOrder as one number, lower is better: commentary (Silo Android #1305: a
+' commentary track still wins as the only one in the language), forced, then SDH, then the source.
 function Subs_autoRank(t as object) as integer
     r = Subs_autoSourceRank(t)
+    if Subs_isCommentaryTrack(t) then r = r + 1000
     if t.hearingImpaired then r = r + 10
     if t.forced then r = r + 100
     return r
@@ -432,6 +441,19 @@ function Subs_autoLangKey(code as dynamic) as string
     folds = { ara: "ar", bul: "bg", cat: "ca", ces: "cs", cze: "cs", chi: "zh", zho: "zh", dan: "da", deu: "de", ger: "de", ell: "el", gre: "el", eng: "en", spa: "es", est: "et", fas: "fa", per: "fa", fin: "fi", fil: "tl", tgl: "tl", fra: "fr", fre: "fr", heb: "he", hin: "hi", hrv: "hr", hun: "hu", ind: "id", isl: "is", ice: "is", ita: "it", jpn: "ja", kor: "ko", lit: "lt", lav: "lv", msa: "ms", may: "ms", nld: "nl", dut: "nl", nor: "no", nob: "no", nno: "no", pol: "pl", por: "pt", ron: "ro", rum: "ro", rus: "ru", slk: "sk", slo: "sk", slv: "sl", srp: "sr", swe: "sv", tam: "ta", tel: "te", tha: "th", tur: "tr", ukr: "uk", vie: "vi" }
     if folds.DoesExist(c) then return folds[c]
     return c
+end function
+
+' A commentary track by its listed label or title (Silo Android #1305).
+function Subs_isCommentaryTrack(t as object) as boolean
+    return Subs_isCommentaryLabel(Str_orEmpty(t.rawLabel)) or Subs_isCommentaryLabel(Str_orEmpty(t.title))
+end function
+
+' A word in the label that starts with "comment" and goes on (Commentary, Commentaire, Comments);
+' the French "comment" ("how") alone, which starts many sidecar file names, is not one.
+function Subs_isCommentaryLabel(label as string) as boolean
+    if label = "" then return false
+    re = CreateObject("roRegex", "(^|[^a-z0-9])comment[a-z]", "")
+    return re.IsMatch(LCase(label))
 end function
 
 function Subs_labelIsSdh(label as string) as boolean

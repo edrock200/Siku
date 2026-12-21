@@ -79,7 +79,7 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   Dolby Vision profile 8 on a non-DV output needs `client_dv8_base_layer_fallback_v1`. Both are
   declared on `original_http`.
 - Subtitles: the server picks none on its own; Siku resolves the profile's Off/Auto/Always choice
-  client-side (`Subs_autoChoice`, a port of Android's `AutoSubtitleResolver`). Roku renders only
+  client-side (`Subs_autoChoice`, a port of Android's `AutoSubtitleResolver`; commentary tracks rank last, Silo Android #1305, `Subs_isCommentaryLabel`). Roku renders only
   SRT/WebVTT sidecars; PGS/VobSub/ASS are listed as unavailable.
 
 ## Working in parallel
@@ -642,6 +642,9 @@ without a device test (see the skill, pitfalls 13 and 14, and `docs/upstream/sil
   read failed`), `collections wait for the library list`, `collections title opened`, `collections opened from=collection|explore
   kind=library|user library=`. Mock: `--switch item_collections=several|one|only|books|empty|fail|bad|caps_fail` (default off:
   an older server; log `ITEM COLLECTIONS <id> mode= library=`).
+- Up Next buttons (Silo Android #1046): the leave button reads "Exit Playback" (catalog `upNext.close`, `close.png`); pills grow from
+  their `minWidth`; Keep Watching and Exit Playback share a row when both fit the 620 px panel (`UpNext_pairFits`, `m.upNextPaired`:
+  Left/Right between them, Down from Keep and Up from Exit skip the neighbour). No console line; the simulator never reaches Up Next.
 - Up Next timing (Silo Android #994, `NextUp_crossesPromptPoint` / `Markers_finalCreditsStart` in `MarkerTimeline.brs`, host
   tests `tests/test_marker_timeline.py`): the card opens when playback crosses the profile's Show Next Up point
   (`playback.next_up_prompt_seconds` before the end of the file, default 30; 0 = "At end": only when the stream ends); resuming

@@ -78,6 +78,35 @@ class AutoChoice(unittest.TestCase):
              ctx([EN, EN_FORCED], watch={"effective_show_forced_subtitles": "yes"})),
         ])
 
+    def test_commentary(self):
+        # Silo Android #1305: a commentary track ranks after every other track in the language.
+        c = "Subs_autoChoice"
+        sdh = track("eng", sdh=True, label="SDH")
+        com_en = track("eng", label="Commentary with the director")
+        com_fr = track("fre", label="Commentary with the director")
+        plain_title = dict(track("eng"), title="Director commentary")
+        check_cases(self, FILES, [
+            ("SDH beats a commentary", c, ["ja"], 1, ctx([com_en, sdh, com_fr], mode="always")),
+            ("only a commentary: it still wins", c, ["ja"], 0, ctx([com_en, com_fr], mode="always")),
+            ("commentary by its title", c, ["ja"], 1, ctx([plain_title, sdh], mode="always")),
+            ("a French 'Comment' file name is not one", c, ["ja"], 0,
+             ctx([track("fre", source="external", label="Comment tuer son boss.fr"),
+                  track("fre", label="Commentaire du réalisateur")], mode="always", lang="fr")),
+            ("film signature never moves to a commentary", c, ["ja"], 0,
+             ctx([sdh, com_en], mode="always", watch={"effective_subtitle_track_signature": {
+                 "source": "embedded", "language": "en", "codec": "subrip", "label": "English"}})),
+            ("commentary signature keeps the commentary", c, ["ja"], 1,
+             ctx([sdh, com_en], mode="always", watch={"effective_subtitle_track_signature": {
+                 "source": "embedded", "language": "en", "codec": "subrip", "label": "Director commentary"}})),
+        ])
+        check_cases(self, FILES, [
+            ("Commentary", "Subs_isCommentaryLabel", ["Commentary"], True),
+            ("Comments", "Subs_isCommentaryLabel", ["Cast comments"], True),
+            ("Comment alone", "Subs_isCommentaryLabel", ["Comment tuer son boss"], False),
+            ("inside a word", "Subs_isCommentaryLabel", ["xcommentary"], False),
+            ("empty", "Subs_isCommentaryLabel", [""], False),
+        ])
+
     def test_lang_key(self):
         check_cases(self, FILES, [
             ("eng", "Subs_autoLangKey", ["eng"], "en"),
