@@ -1,7 +1,7 @@
 # Siku
 
 > [!IMPORTANT]
-> **Siku is retired and gets no more updates.** Silo now has its own official Roku app: please use [Silo for Roku](https://github.com/Silo-Server/silo-roku) instead ([download](https://github.com/Silo-Server/silo-roku/releases) · [install guide](https://github.com/Silo-Server/silo-roku/blob/main/docs/sideloading.md)). It is still a pre-release, so you sideload it as you did Siku, and it replaces Siku on your Roku.
+> **Siku is retired and gets no more updates.** Silo now has its own official Roku app: please install [Silo Media Player from the Roku Channel Store](https://channelstore.roku.com/details/3870f32c3519de21064dfb40bd9c5e4d:290595e8fc2f8a2e115eb24059e53eee/silo-media-player) instead.
 >
 > The last version, [v0.41.0](https://github.com/edrock200/Siku/releases/tag/v0.41.0), stays available, but it will not be fixed if a future Silo server update breaks it. Everything below describes Siku as it was.
 
